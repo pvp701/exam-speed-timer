@@ -1,0 +1,3010 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeedTest Exam — เว็บจับเวลาทำข้อสอบ PDF ทีละข้อ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .drag-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <button id="navHomeBtn" type="button" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition">
+          <i data-lucide="timer" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-bold text-slate-900 text-sm sm:text-base leading-tight">SpeedTest Exam</div>
+          <div class="text-[11px] text-slate-500 hidden sm:block">แปลง PDF เป็นข้อสอบจับเวลาทีละข้อ</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" title="เปิด/ปิดเสียงแจ้งเตือน" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-medium flex items-center gap-1.5 transition">
+          <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" id="soundLabel">เสียง: เปิด</span>
+        </button>
+        <button id="navLibraryBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="folder-open" class="w-4 h-4 text-indigo-600"></i>
+          <span>คลังข้อสอบ</span>
+          <span id="libraryCountBadge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700 font-semibold">2</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- VIEW 1: SETUP / LIBRARY / PDF UPLOAD -->
+    <section id="viewSetup" class="space-y-6">
+      <!-- Hero Upload Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Upload PDF & Create Test -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900">สร้างชุดข้อสอบจาก PDF</h1>
+              <p class="text-sm text-slate-500 mt-0.5">อัปโหลดไฟล์ PDF ข้อสอบ ระบบจะแยกข้อและตัวเลือกให้อัตโนมัติ พร้อมปรับแก้ก่อนเริ่มจับเวลา</p>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+              ทำงานในเบราว์เซอร์ 100%
+            </span>
+          </div>
+
+          <!-- Exam Template Preset -->
+          <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+            <label class="flex items-start sm:items-center gap-2.5 cursor-pointer flex-1">
+              <input id="alevelMath1PresetToggle" type="checkbox" class="mt-0.5 sm:mt-0 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-indigo-950">โหมด A-Level 61 คณิตศาสตร์ประยุกต์ 1 (30 ข้อ • 90 นาที • 100 คะแนน)</div>
+                <div class="text-[11px] text-indigo-700">ข้อ 1–25: ปรนัย 5 ตัวเลือก (ข้อละ 3 คะแนน) • ข้อ 26–30: อัตนัย (ข้อละ 5 คะแนน) • เป้า 3 นาที/ข้อ</div>
+              </div>
+            </label>
+            <button id="createAlevelBlankBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              สร้างกระดาษคำตอบ 30 ข้อทันที
+            </button>
+          </div>
+
+          <!-- Dropzone -->
+          <div id="pdfDropzone" class="border-2 border-dashed border-slate-300 rounded-2xl p-6 sm:p-8 text-center hover:border-indigo-400 hover:bg-slate-50/70 transition cursor-pointer">
+            <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="file-up" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm sm:text-base font-semibold text-slate-800">คลิกเพื่อเลือกไฟล์ PDF หรือลากไฟล์มาวางที่นี่</p>
+            <p class="text-xs text-slate-500 mt-1">รองรับข้อสอบภาษาไทย (ก. ข. ค. ง.) และภาษาอังกฤษ (A. B. C. D.) รวมถึงไฟล์ PDF แบบสแกน (โหมดดูหน้ากระดาษ)</p>
+          </div>
+
+          <!-- Parsing Progress -->
+          <div id="pdfProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <div class="text-sm text-indigo-900 font-medium" id="pdfProgressText">กำลังอ่านไฟล์ PDF...</div>
+          </div>
+
+          <!-- Alternative: Paste Text / Quick Create -->
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">ไม่มีไฟล์ PDF? วางข้อความข้อสอบหรือสร้างกระดาษคำตอบเปล่าได้</span>
+            <div class="flex items-center gap-2">
+              <button id="openPasteModalBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                วางข้อความข้อสอบ
+              </button>
+              <button id="openBlankSheetBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                กระดาษคำตอบเปล่า
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Test Library & Recent History -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="library" class="w-4 h-4 text-indigo-600"></i>
+              ชุดข้อสอบพร้อมทำ (Tests)
+            </h2>
+            <span class="text-xs text-slate-400">เลือกเพื่อตั้งค่าและเริ่มจับเวลา</span>
+          </div>
+          <div id="testListContainer" class="space-y-2.5 flex-1 overflow-y-auto max-h-[340px] pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Test Configuration & Question Preview -->
+      <div id="testConfigPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-semibold" id="selectedTestBadge">ชุดข้อสอบที่เลือก</span>
+              <span class="text-xs text-slate-500" id="selectedTestMeta">0 ข้อ</span>
+            </div>
+            <h2 id="selectedTestTitle" class="text-lg sm:text-xl font-bold text-slate-900">ยังไม่ได้เลือกข้อสอบ</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="openAnswerKeyBtn" type="button" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-sm font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              อัปโหลด/เพิ่มเฉลย &amp; อัตนัย
+            </button>
+            <button id="editQuestionsBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+              แก้ไขข้อสอบ / เฉลย
+            </button>
+            <button id="startExamBtn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              เริ่มจับเวลา Speed Test
+            </button>
+          </div>
+        </div>
+
+        <!-- Timer Settings -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <label class="block text-xs font-semibold text-slate-600">โหมดการจับเวลา</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-lg border border-slate-200">
+              <button type="button" data-mode="stopwatch" class="timer-mode-btn px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-indigo-600 text-white">
+                จับเวลาเดินหน้า
+              </button>
+              <button type="button" data-mode="countdown" class="timer-mode-btn px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:bg-slate-100">
+                นับถอยหลัง/ข้อ
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500" id="timerModeDesc">บันทึกเวลาที่ใช้จริงในแต่ละข้อ พร้อมเทียบกับเวลาเป้าหมาย</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <label for="targetSecondsInput" class="block text-xs font-semibold text-slate-600">
+              <span id="targetSecondsLabel">เวลาเป้าหมายต่อข้อ (วินาที)</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <input id="targetSecondsInput" type="number" min="5" max="1800" value="60" class="w-24 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div class="flex gap-1">
+                <button type="button" class="preset-sec-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium hover:bg-indigo-50 hover:text-indigo-700" data-sec="30">30วิ</button>
+                <button type="button" class="preset-sec-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium hover:bg-indigo-50 hover:text-indigo-700" data-sec="60">60วิ</button>
+                <button type="button" class="preset-sec-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium hover:bg-indigo-50 hover:text-indigo-700" data-sec="90">90วิ</button>
+                <button type="button" class="preset-sec-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium hover:bg-indigo-50 hover:text-indigo-700" data-sec="180">3นาที</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">ใช้ประเมินความเร็ว: เขียว (&le;75%), เหลือง (75–100%), แดง (&gt;100%)</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <label class="block text-xs font-semibold text-slate-600">ตัวเลือกเพิ่มเติม</label>
+            <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+              <input id="autoAdvanceToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>เลื่อนข้ออัตโนมัติเมื่อหมดเวลา (โหมดนับถอยหลัง)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+              <input id="autoNextOnSelectToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>กดเลือกคำตอบแล้วไปข้อถัดไปทันที (Speed Mode)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Question Preview List -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-sm font-semibold text-slate-700">ตัวอย่างข้อสอบในชุดนี้</h3>
+            <span class="text-xs text-slate-400" id="previewCountLabel"></span>
+          </div>
+          <div id="questionPreviewList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Past Attempts History -->
+      <div id="historySection" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i>
+            ประวัติการทำ Speed Test ล่าสุด
+          </h2>
+          <button id="clearHistoryBtn" type="button" class="text-xs text-slate-400 hover:text-rose-600 transition">ล้างประวัติ</button>
+        </div>
+        <div id="historyList" class="divide-y divide-slate-100">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ACTIVE SPEED TEST RUNNER -->
+    <section id="viewRunner" class="hidden space-y-4">
+      <!-- Top Runner Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="exitExamBtn" type="button" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition" title="ออกจากห้องสอบ">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <div id="runnerTestTitle" class="font-bold text-slate-900 text-sm sm:text-base truncate">ชื่อชุดข้อสอบ</div>
+            <div class="text-xs text-slate-500 flex items-center gap-2">
+              <span id="runnerProgressText">ข้อที่ 1 / 10</span>
+              <span>•</span>
+              <span>เวลารวม: <strong id="runnerTotalTime" class="tabular-nums text-slate-700">00:00</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-question Live Timer -->
+        <div class="flex items-center gap-2.5 ml-auto">
+          <div id="questionTimerPill" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 transition-colors">
+            <span id="timerPulseDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 leading-none" id="questionTimerLabel">เวลาข้อนี้</div>
+              <div id="runnerQuestionTime" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-700 leading-tight">00:00.0</div>
+            </div>
+          </div>
+
+          <button id="pauseResumeBtn" type="button" class="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <i id="pauseResumeIcon" data-lucide="pause" class="w-4 h-4"></i>
+            <span id="pauseResumeText" class="hidden sm:inline">พัก (P)</span>
+          </button>
+          <button id="finishExamBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="flag-triangle-right" class="w-4 h-4"></i>
+            <span>ส่งข้อสอบ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div id="runnerProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 10%"></div>
+      </div>
+
+      <!-- Runner Body: Question + Navigator (and optional PDF Page Viewer) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- PDF Visual Panel (shown only when PDF pages exist and toggled on) -->
+        <div id="pdfViewerPane" class="hidden lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+              หน้ากระดาษ PDF ต้นฉบับ
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="pdfPrevPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 text-xs hover:bg-slate-100">ก่อนหน้า</button>
+              <span id="pdfPageIndicator" class="text-xs font-semibold text-slate-600 tabular-nums px-1">1 / 1</span>
+              <button id="pdfNextPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 text-xs hover:bg-slate-100">ถัดไป</button>
+            </div>
+          </div>
+          <div class="overflow-auto max-h-[540px] bg-slate-100 rounded-xl p-2 flex justify-center">
+            <canvas id="pdfRenderCanvas" class="max-w-full h-auto shadow rounded"></canvas>
+          </div>
+        </div>
+
+        <!-- Question Card -->
+        <div id="questionCardPane" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5 relative">
+          <!-- Pause Overlay -->
+          <div id="pauseOverlay" class="hidden absolute inset-0 z-10 bg-white/95 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
+              <i data-lucide="pause-circle" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">หยุดจับเวลาชั่วคราว</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-4">กดปุ่มด้านล่างหรือกดปุ่ม P เพื่อทำข้อสอบต่อ</p>
+            <button id="resumeOverlayBtn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 transition">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              ทำต่อ
+            </button>
+          </div>
+
+          <!-- Question Header -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="qNumberBadge" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-sm font-bold">ข้อที่ 1</span>
+              <span id="qPrevTimeBadge" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium tabular-nums"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="togglePdfPaneBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1 transition">
+                <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+                <span>ดูหน้า PDF</span>
+              </button>
+              <button id="flagQuestionBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 flex items-center gap-1 transition">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                <span id="flagBtnText">ปักธง (F)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Cropped Question Image (for PDF) -->
+          <div id="qImageContainer" class="hidden space-y-2">
+            <img id="qCroppedImage" src="" alt="ภาพโจทย์ข้อสอบ" class="max-w-full h-auto rounded-xl border border-slate-200 bg-white shadow-xs" />
+          </div>
+
+          <!-- Question Text -->
+          <div id="qTextContainer" class="text-base sm:text-lg font-medium text-slate-900 leading-relaxed whitespace-pre-line">
+            <!-- Question text -->
+          </div>
+
+          <!-- Choices -->
+          <div id="qChoicesContainer" class="space-y-2.5">
+            <!-- Choice buttons -->
+          </div>
+
+          <!-- Action Footer -->
+          <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button id="prevQuestionBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold flex items-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              ข้อก่อนหน้า
+            </button>
+
+            <div class="text-xs text-slate-400 hidden sm:block">
+              คีย์ลัด: <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600">Space</kbd> หรือ <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600">Enter</kbd> เพื่อจับเวลาข้อถัดไป
+            </div>
+
+            <button id="nextQuestionBtn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+              <span id="nextBtnText">ข้อถัดไป (Next &amp; Lap)</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Grid Navigator -->
+        <div id="navigatorPane" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">แผนผังข้อสอบ</h3>
+            <span class="text-xs text-slate-500" id="answeredCountText">ตอบแล้ว 0/0</span>
+          </div>
+          <div id="questionGridNav" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2">
+            <!-- Populated by JS -->
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-3 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-600 inline-block"></span> กำลังทำ</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-400 inline-block"></span> ตอบแล้ว</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-400 inline-block"></span> ปักธง</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RESULTS & SPEED ANALYTICS -->
+    <section id="viewResults" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">สรุปผล &amp; Dashboard วิเคราะห์ Speed Test</span>
+          <h1 id="resultTestTitle" class="text-xl font-bold text-slate-900 mt-1.5">ผลการทำข้อสอบ</h1>
+          <p id="resultTimestamp" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="editResultAnswerKeyBtn" type="button" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            ปรับ/อัปโหลดเฉลยใหม่
+          </button>
+          <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            ส่งออก CSV
+          </button>
+          <button id="retakeExamBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            ทำใหม่อีกครั้ง
+          </button>
+          <button id="backToHomeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+            กลับหน้าหลัก
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">คะแนน &amp; ความแม่นยำ</div>
+          <div id="kpiScore" class="text-2xl font-extrabold text-emerald-600 tabular-nums mt-1">--</div>
+          <div id="kpiScoreSub" class="text-xs text-slate-400 mt-0.5">ตอบครบ -- ข้อ</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">เวลารวมทั้งหมด</div>
+          <div id="kpiTotalTime" class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">00:00</div>
+          <div id="kpiTotalSub" class="text-xs text-slate-400 mt-0.5">เป้าหมายรวม --</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">เวลาเฉลี่ยต่อข้อ (ถูก vs ผิด)</div>
+          <div id="kpiAvgTime" class="text-2xl font-extrabold text-indigo-600 tabular-nums mt-1">0.0 วินาที</div>
+          <div id="kpiAvgSub" class="text-xs text-slate-400 mt-0.5">เทียบเป้า -- วินาที/ข้อ</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">ทำเร็วที่สุด / ช้าที่สุด</div>
+          <div id="kpiMinMax" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">-- / --</div>
+          <div id="kpiMinMaxSub" class="text-xs text-slate-400 mt-0.5">ข้อที่เร็วสุด vs ช้าสุด</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">อัตราทำทันเวลาเป้า (Pace Hit)</div>
+          <div id="kpiPaceHit" class="text-2xl font-extrabold text-amber-600 tabular-nums mt-1">--%</div>
+          <div id="kpiPaceHitSub" class="text-xs text-slate-400 mt-0.5">ทันเป้า -- / -- ข้อ</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">ความสม่ำเสมอ (ครึ่งแรก vs ครึ่งหลัง)</div>
+          <div id="kpiHalfTrend" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-1">-- vs --</div>
+          <div id="kpiHalfTrendSub" class="text-xs text-slate-400 mt-0.5">เปรียบเทียบสปีดช่วงต้นและท้าย</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-base font-bold text-slate-900">กราฟเวลาที่ใช้ในแต่ละข้อ (วินาที)</h2>
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> เร็ว (&le;75% เป้า)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> พอดีเป้า</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> เกินเป้า</span>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="speedChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+          <h2 class="text-base font-bold text-slate-900 mb-2">สัดส่วนความแม่นยำ &amp; ความเร็ว</h2>
+          <p class="text-xs text-slate-500 mb-3">แยกกลุ่มข้อที่ทำได้เร็วและแม่นยำ</p>
+          <div class="relative h-64 flex-1">
+            <canvas id="breakdownChartCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Question Answer & Speed Summary Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ตารางสรุปคำตอบ &amp; เทียบเฉลยรายข้อ</h2>
+            <span class="text-xs text-slate-500">เปรียบเทียบคำตอบของคุณกับเฉลยและเวลาที่ใช้</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="resultFilterGroup">
+            <button type="button" data-res-filter="all" class="res-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">ทั้งหมด</button>
+            <button type="button" data-res-filter="wrong" class="res-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">เฉพาะข้อผิด</button>
+            <button type="button" data-res-filter="slow" class="res-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">เกินเวลาเป้า</button>
+            <button type="button" data-res-filter="subjective" class="res-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">เฉพาะอัตนัย</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 font-semibold">ข้อ</th>
+                <th class="px-4 py-3 font-semibold">ประเภท</th>
+                <th class="px-4 py-3 font-semibold">คำตอบของคุณ</th>
+                <th class="px-4 py-3 font-semibold">เฉลย</th>
+                <th class="px-4 py-3 font-semibold">ผลตรวจ</th>
+                <th class="px-4 py-3 font-semibold">เวลาที่ใช้</th>
+                <th class="px-4 py-3 font-semibold">สถานะความเร็ว</th>
+              </tr>
+            </thead>
+            <tbody id="resultTableBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Paste Text / Blank Sheet / Edit Questions -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="editorModalTitle" class="font-bold text-slate-900 text-base">แก้ไขชุดข้อสอบ</h3>
+        <button id="closeEditorModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="editorModalBody" class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- Dynamic Content -->
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50 rounded-b-2xl">
+        <button id="cancelEditorModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-sm font-medium">ยกเลิก</button>
+        <button id="saveEditorModalBtn" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">บันทึกชุดข้อสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden">
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium flex items-center gap-2.5">
+      <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+      <span id="toastMessage">แจ้งเตือน</span>
+    </div>
+  </div>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // ---------- SAMPLE EXAMS ----------
+    const SAMPLE_TESTS = [
+      {
+        id: 'sample-tgat-1',
+        title: 'ตัวอย่าง: TGAT การคิดอย่างมีเหตุผล & ภาษาอังกฤษ (5 ข้อ)',
+        source: 'ตัวอย่างระบบ',
+        createdAt: Date.now() - 86400000,
+        questions: [
+          {
+            id: 1,
+            text: 'อนุกรมตัวเลข: 3, 7, 15, 31, 63, ... ตัวเลขถัดไปคือข้อใด?',
+            choices: ['ก. 95', 'ข. 115', 'ค. 127', 'ง. 131'],
+            answerIndex: 2
+          },
+          {
+            id: 2,
+            text: 'ถ้า "นักเรียนทุกคนที่ขยันจะสอบผ่าน" และ "สมชายสอบไม่ผ่าน" ข้อสรุปใดถูกต้องแน่นอน?',
+            choices: ['ก. สมชายเป็นนักเรียนที่ขยัน', 'ข. สมชายไม่ขยัน', 'ค. นักเรียนบางคนไม่ขยัน', 'ง. ยังสรุปไม่ได้แน่นอน'],
+            answerIndex: 1
+          },
+          {
+            id: 3,
+            text: 'Choose the best word to complete the sentence:\n"Despite the heavy rain, the outdoor concert _____ as scheduled."',
+            choices: ['A. proceeded', 'B. cancelled', 'C. postponed', 'D. hesitated'],
+            answerIndex: 0
+          },
+          {
+            id: 4,
+            text: 'พ่อค้าติดราคาสินค้าไว้สูงกว่าทุน 40% แต่ลดราคาให้ผู้ซื้อเงินสด 20% จากราคาที่ติดไว้ พ่อค้าจะได้กำไรกี่เปอร์เซ็นต์?',
+            choices: ['ก. 10%', 'ข. 12%', 'ค. 15%', 'ง. 20%'],
+            answerIndex: 1
+          },
+          {
+            id: 5,
+            text: 'Which sentence is grammatically INCORRECT?',
+            choices: [
+              'A. Neither the manager nor the employees were informed.',
+              'B. Each of the students has submitted the assignment.',
+              'C. The number of applicants have increased this year.',
+              'D. She has been working here since 2021.'
+            ],
+            answerIndex: 2
+          }
+        ]
+      },
+      {
+        id: 'sample-ocsc-1',
+        title: 'ตัวอย่าง: แนวข้อสอบ ก.พ. ภาค ก. ความสามารถทั่วไป (4 ข้อ)',
+        source: 'ตัวอย่างระบบ',
+        createdAt: Date.now() - 43200000,
+        questions: [
+          {
+            id: 1,
+            text: 'รถไฟขบวนหนึ่งวิ่งด้วยความเร็ว 72 กิโลเมตรต่อชั่วโมง จะวิ่งได้ระยะทางกี่เมตรในเวลา 15 วินาที?',
+            choices: ['ก. 250 เมตร', 'ข. 300 เมตร', 'ค. 320 เมตร', 'ง. 360 เมตร'],
+            answerIndex: 1
+          },
+          {
+            id: 2,
+            text: 'คำในข้อใดสะกดถูกต้องทุกคำ?',
+            choices: ['ก. กะเพรา, สังเกต, อัธยาศัย', 'ข. กระเพรา, สังเกตุ, อัธยาศัย', 'ค. กะเพรา, สังเกตุ, อัธยาศรัย', 'ง. กระเพรา, สังเกต, อัธยาศรัย'],
+            answerIndex: 0
+          },
+          {
+            id: 3,
+            text: 'อัตราส่วนอายุของ ก ต่อ ข เป็น 3 : 5 ถ้าอีก 6 ปีข้างหน้าทั้งสองคนจะมีอายุรวมกัน 52 ปี ปัจจุบัน ก อายุกี่ปี?',
+            choices: ['ก. 12 ปี', 'ข. 15 ปี', 'ค. 18 ปี', 'ง. 21 ปี'],
+            answerIndex: 1
+          },
+          {
+            id: 4,
+            text: 'ข้อใดเป็นประโยคที่สมบูรณ์ตามหลักไวยากรณ์?',
+            choices: ['ก. การออกกำลังกายอย่างสม่ำเสมอทุกเช้า', 'ข. ผู้ที่ได้รับรางวัลชนะเลิศการประกวด', 'ค. ลมหนาวพัดผ่านยอดดอยตั้งแต่เช้ามืด', 'ง. เพื่อความเจริญก้าวหน้าขององค์กรในอนาคต'],
+            answerIndex: 2
+          }
+        ]
+      }
+    ];
+
+    // ---------- STATE ----------
+    const state = {
+      tests: [],
+      selectedTestId: null,
+      history: [],
+      soundEnabled: true,
+      // Config
+      timerMode: 'stopwatch', // 'stopwatch' | 'countdown'
+      targetSeconds: 60,
+      autoAdvance: false,
+      autoNextOnSelect: false,
+      // Runner state
+      runner: {
+        active: false,
+        test: null,
+        currentIndex: 0,
+        answers: [], // null or choiceIndex
+        flags: [], // boolean
+        timesMs: [], // accumulated ms per question
+        lastTickAt: null,
+        totalMs: 0,
+        paused: false,
+        intervalId: null,
+        countdownAlerted: false,
+        // PDF visual state (if loaded from PDF in current session)
+        pdfDoc: null,
+        pdfPage: 1,
+        pdfTotalPages: 0,
+        showPdfPane: false
+      },
+      // Runtime PDF docs map (keyed by testId, not persisted to localStorage)
+      pdfDocs: {},
+      questionImages: {}, // { [testId]: { [qIndex]: dataUrl } }
+      chartInstance: null,
+      breakdownChartInstance: null,
+      resultFilter: 'all',
+      lastResult: null,
+      modalMode: null, // 'paste' | 'blank' | 'edit' | 'reviewImport' | 'selectPdfPages' | 'manualCrop' | 'answerKey'
+      pendingImport: null,
+      pendingPdfSelection: null,
+      alevelMath1Mode: false,
+      manualCropState: {
+        returnMode: 'reviewImport',
+        testId: null,
+        pageNum: 1,
+        totalPages: 1,
+        dragging: false,
+        startX: 0,
+        startY: 0,
+        curX: 0,
+        curY: 0,
+        rect: null,
+        replaceIdx: null
+      }
+    };
+
+    // ---------- AUDIO (Web Audio API) ----------
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === 'lap') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'timeout') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(420, now + 0.12);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'finish') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (_) {}
+    }
+
+    // ---------- STORAGE HELPERS ----------
+    function loadStorage() {
+      try {
+        const savedTests = localStorage.getItem('speedtest_exam_tests_v1');
+        if (savedTests) {
+          const parsed = JSON.parse(savedTests);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.tests = parsed;
+          } else {
+            state.tests = structuredClone(SAMPLE_TESTS);
+          }
+        } else {
+          state.tests = structuredClone(SAMPLE_TESTS);
+        }
+
+        const savedHistory = localStorage.getItem('speedtest_exam_history_v1');
+        if (savedHistory) {
+          const parsedH = JSON.parse(savedHistory);
+          if (Array.isArray(parsedH)) state.history = parsedH;
+        }
+      } catch (_) {
+        state.tests = structuredClone(SAMPLE_TESTS);
+        state.history = [];
+      }
+      if (state.tests.length > 0) {
+        state.selectedTestId = state.tests[0].id;
+      }
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem('speedtest_exam_tests_v1', JSON.stringify(state.tests));
+        localStorage.setItem('speedtest_exam_history_v1', JSON.stringify(state.history.slice(0, 20)));
+      } catch (_) {}
+    }
+
+    // ---------- TOAST ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // ---------- FORMATTERS ----------
+    function formatMs(ms, showTenths = false) {
+      const safe = Math.max(0, Math.floor(ms));
+      const totalSec = Math.floor(safe / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      const tenths = Math.floor((safe % 1000) / 100);
+      const base = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      return showTenths ? `${base}.${tenths}` : base;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ---------- QUESTION PARSER & PDF CROPPER (THAI + ENGLISH) ----------
+    function normalizeAnswerText(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).trim().replace(/\s+/g, '').toLowerCase();
+    }
+
+    function parseExamCandidates(rawText) {
+      const cleaned = rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+
+      if (!cleaned) return [];
+
+      const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+      const rawItems = [];
+      let currentQ = null;
+      let inInstructionSection = false;
+      let expectedNextNum = 1;
+      let seenFirstQuestion = false;
+
+      const instructionHeaderRegex = /^(?:คำชี้แจง|คำแนะนำ|คำสั่ง|ข้อปฏิบัติ|กติกา|หมายเหตุ|general\s+instructions?|instructions?|directions?)\b/i;
+      const examSectionHeaderRegex = /^(?:ตอนที่\s*\d+|ส่วนที่\s*\d+|part\s*\d+|section\s*\d+|แบบทดสอบ|ข้อสอบ)/i;
+      const instructionContentRegex = /(?:คำชี้แจง|คำแนะนำ|คำสั่ง|ห้ามนำ|ห้ามเปิด|ดินสอ\s*2B|กระดาษคำตอบ|เวลาในการทำ|ข้อสอบชุดนี้มี|จำนวน\s*\d+\s*ข้อ|คะแนนเต็ม|โปรดอ่าน|do not open|use a pencil|total time|answer sheet)/i;
+
+      const qStartRegex = /^(?:ข้อ(?:ที่)?\s*)?(\d{1,3})\s*[\.\)\:\-]\s*(.*)$/;
+      const qStartOnlyNumRegex = /^(?:ข้อ(?:ที่)?\s*)(\d{1,3})\s*(.*)$/;
+      const choiceLineRegex = /^(?:\(?([ก-จA-Ea-e1-5])\)?[\.\)\:]\s*)(.+)$/;
+      const inlineChoicesSplitRegex = /(?=(?:^|\s)(?:[ก-จA-Da-d1-5][\.\)]|\([ก-จA-Da-d1-5]\))\s)/g;
+
+      function pushCurrent() {
+        if (currentQ) {
+          currentQ.text = currentQ.text.trim();
+          currentQ.hasDetectedChoices = currentQ.choices.length > 0;
+          if (currentQ.text || currentQ.hasDetectedChoices) {
+            rawItems.push(currentQ);
+          }
+        }
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        if (instructionHeaderRegex.test(line)) {
+          inInstructionSection = true;
+          continue;
+        }
+        if (examSectionHeaderRegex.test(line)) {
+          inInstructionSection = false;
+        }
+
+        const qMatch = line.match(qStartRegex) || (line.startsWith('ข้อ') ? line.match(qStartOnlyNumRegex) : null);
+        if (qMatch) {
+          const num = parseInt(qMatch[1], 10);
+          const isSequentialQuestion =
+            !seenFirstQuestion
+              ? num === 1
+              : (num === expectedNextNum || (num === expectedNextNum + 1 && currentQ && currentQ.choices.length >= 2));
+
+          // If it's 1..5 inside an existing question and NOT the next sequential question number, treat as choice!
+          const isNumericChoiceInsideQ = currentQ && num >= 1 && num <= 5 && !isSequentialQuestion;
+
+          if (!isNumericChoiceInsideQ && num >= 1 && num <= 300 && (isSequentialQuestion || !seenFirstQuestion)) {
+            pushCurrent();
+            seenFirstQuestion = true;
+            expectedNextNum = num + 1;
+            currentQ = {
+              rawNum: num,
+              text: qMatch[2] ? qMatch[2].trim() : '',
+              choices: [],
+              answerIndex: null,
+              answerText: '',
+              type: 'objective',
+              hasDetectedChoices: false,
+              inInstructionBlock: inInstructionSection
+            };
+            continue;
+          }
+        }
+
+        const inlineParts = line.split(inlineChoicesSplitRegex).map(s => s.trim()).filter(Boolean);
+        if (currentQ && inlineParts.length >= 2 && inlineParts.every(p => choiceLineRegex.test(p))) {
+          inlineParts.forEach(part => currentQ.choices.push(part));
+          inInstructionSection = false;
+          continue;
+        }
+
+        const cMatch = line.match(choiceLineRegex);
+        if (currentQ && cMatch) {
+          currentQ.choices.push(line);
+          inInstructionSection = false;
+          continue;
+        }
+
+        if (currentQ) {
+          if (currentQ.choices.length > 0) {
+            currentQ.choices[currentQ.choices.length - 1] += ' ' + line;
+          } else {
+            currentQ.text += (currentQ.text ? '\n' : '') + line;
+          }
+        }
+      }
+      pushCurrent();
+
+      if (rawItems.length === 0) return [];
+
+      const firstChoiceIdx = rawItems.findIndex(item => item.hasDetectedChoices);
+      const autoStartIdx = firstChoiceIdx > 0 ? firstChoiceIdx : 0;
+
+      return rawItems.map((item, idx) => {
+        const looksLikeInstruction =
+          !item.hasDetectedChoices &&
+          (idx < autoStartIdx || item.inInstructionBlock || instructionContentRegex.test(item.text));
+        return {
+          rawNum: item.rawNum,
+          text: item.text,
+          choices: item.hasDetectedChoices ? item.choices : ['1.', '2.', '3.', '4.', '5.'],
+          hasDetectedChoices: item.hasDetectedChoices,
+          type: 'objective',
+          answerIndex: null,
+          answerText: '',
+          imageDataUrl: null,
+          included: !looksLikeInstruction,
+          isLikelyInstruction: looksLikeInstruction
+        };
+      });
+    }
+
+    // ---------- PDF UPLOAD, PAGE SELECTOR & QUESTION CROPPING ----------
+    async function handlePdfFile(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('กรุณาเลือกไฟล์นามสกุล .pdf เท่านั้น');
+        return;
+      }
+
+      const progressBox = document.getElementById('pdfProgressBox');
+      const progressText = document.getElementById('pdfProgressText');
+      progressBox.classList.remove('hidden');
+      progressText.textContent = `กำลังโหลดตัวอย่างหน้า PDF "${file.name}"...`;
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const totalPages = pdfDoc.numPages;
+        const testId = 'pdf-' + Date.now();
+        state.pdfDocs[testId] = pdfDoc;
+
+        const pagesMeta = [];
+        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+          progressText.textContent = `กำลังสร้างภาพตัวอย่างหน้า ${pageNum} / ${totalPages}...`;
+          const page = await pdfDoc.getPage(pageNum);
+          const thumbViewport = page.getViewport({ scale: 0.42 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(thumbViewport.width);
+          canvas.height = Math.floor(thumbViewport.height);
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: thumbViewport }).promise;
+          pagesMeta.push({
+            pageNum,
+            selected: true,
+            thumbUrl: canvas.toDataURL('image/jpeg', 0.72)
+          });
+        }
+
+        state.pendingPdfSelection = {
+          testId,
+          fileName: file.name.replace(/\.pdf$/i, ''),
+          totalPages,
+          pdfDoc,
+          alevelMath1Mode: state.alevelMath1Mode,
+          pages: pagesMeta
+        };
+        openModal('selectPdfPages');
+      } catch (err) {
+        console.error(err);
+        showToast('ไม่สามารถอ่านไฟล์ PDF นี้ได้ กรุณาลองไฟล์อื่นหรือใช้วิธีวางข้อความ');
+      } finally {
+        progressBox.classList.add('hidden');
+        document.getElementById('pdfFileInput').value = '';
+      }
+    }
+
+    async function processSelectedPdfPages() {
+      const sel = state.pendingPdfSelection;
+      if (!sel) return;
+      const selectedNums = sel.pages.filter(p => p.selected).map(p => p.pageNum);
+      if (selectedNums.length === 0) {
+        showToast('กรุณาเลือกอย่างน้อย 1 หน้า');
+        return;
+      }
+
+      closeModal();
+      const progressBox = document.getElementById('pdfProgressBox');
+      const progressText = document.getElementById('pdfProgressText');
+      progressBox.classList.remove('hidden');
+
+      try {
+        const pdfDoc = sel.pdfDoc;
+        const renderScale = 2.0;
+        const pageRecords = [];
+
+        for (let idx = 0; idx < selectedNums.length; idx++) {
+          const pageNum = selectedNums[idx];
+          progressText.textContent = `กำลังเรนเดอร์และคัดแยกข้อสอบหน้า ${pageNum} (${idx + 1}/${selectedNums.length})...`;
+          const page = await pdfDoc.getPage(pageNum);
+          const viewport = page.getViewport({ scale: renderScale });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const textContent = await page.getTextContent();
+          const lineMap = [];
+          for (const item of textContent.items) {
+            if (!item.str || !item.str.trim()) continue;
+            const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+            const x = tx[4];
+            const y = tx[5];
+            const h = Math.max(12, Math.hypot(tx[2], tx[3]) || 16);
+
+            let lineObj = lineMap.find(l => Math.abs(l.y - y) <= 8);
+            if (!lineObj) {
+              lineObj = { y, minX: x, topY: y - h, bottomY: y + 6, parts: [] };
+              lineMap.push(lineObj);
+            }
+            lineObj.minX = Math.min(lineObj.minX, x);
+            lineObj.topY = Math.min(lineObj.topY, y - h);
+            lineObj.bottomY = Math.max(lineObj.bottomY, y + 6);
+            lineObj.parts.push({ x, str: item.str });
+          }
+
+          lineMap.sort((a, b) => a.y - b.y);
+          const lines = lineMap.map(l => {
+            l.parts.sort((a, b) => a.x - b.x);
+            return {
+              text: l.parts.map(p => p.str).join(' ').replace(/\s+/g, ' ').trim(),
+              x: l.minX,
+              y: l.y,
+              topY: l.topY,
+              bottomY: l.bottomY
+            };
+          }).filter(l => l.text.length > 0);
+
+          pageRecords.push({ pageNum, canvas, width: canvas.width, height: canvas.height, lines });
+        }
+
+        const qStartRegex = /^(?:ข้อ(?:ที่)?\s*)?(\d{1,3})\s*[\.\)\:\-]\s*(.*)$/;
+        const choiceRegex = /^(?:\(?([ก-จA-Ea-e1-5])\)?[\.\)\:]\s*)(.+)$/;
+        const instructionHeaderRegex = /^(?:คำชี้แจง|คำแนะนำ|คำสั่ง|ข้อปฏิบัติ|กติกา|หมายเหตุ|general\s+instructions?|instructions?|directions?)\b/i;
+        const nonQuestionPrefixRegex = /^(?:ตอนที่|ส่วนที่|ชุดที่|ครั้งที่|หน้า|พ\.ศ\.|ปี|คณิต|วิชา|รหัส)\s*\d+/i;
+        const isAlevel = Boolean(sel.alevelMath1Mode);
+        const maxQNum = isAlevel ? 30 : 200;
+
+        const candidateXs = [];
+        for (const pr of pageRecords) {
+          for (const ln of pr.lines) {
+            if (/^(?:ข้อ(?:ที่)?\s*)?\d{1,2}\s*[\.\)]\s+/.test(ln.text)) {
+              candidateXs.push(ln.x);
+            }
+          }
+        }
+        candidateXs.sort((a, b) => a - b);
+        const leftMarginX = candidateXs.length > 0 ? candidateXs[Math.floor(candidateXs.length * 0.15)] : 120;
+
+        const detected = [];
+        let expectedNum = 1;
+        let inInstruction = false;
+
+        for (const pr of pageRecords) {
+          for (let li = 0; li < pr.lines.length; li++) {
+            const ln = pr.lines[li];
+            if (instructionHeaderRegex.test(ln.text)) {
+              inInstruction = true;
+              continue;
+            }
+            if ((ln.y < pr.height * 0.05 || ln.y > pr.height * 0.94) && /^\d{1,3}$/.test(ln.text)) {
+              continue;
+            }
+
+            if (nonQuestionPrefixRegex.test(ln.text)) {
+              continue;
+            }
+            const m = ln.text.match(qStartRegex);
+            if (m) {
+              const num = parseInt(m[1], 10);
+              const hasDotOrParen = /^(?:ข้อ(?:ที่)?\s*)?\d{1,3}\s*[\.\)\:\-]/.test(ln.text);
+              const isNearLeftMargin = ln.x <= leftMarginX + 55;
+              const isExpected = num === expectedNum || (num === expectedNum + 1 && expectedNum > 1);
+              const isLikelyChoice =
+                detected.length > 0 &&
+                num >= 1 &&
+                num <= 5 &&
+                num !== expectedNum &&
+                (!isNearLeftMargin || detected[detected.length - 1].choices.length < 5);
+
+              if (hasDotOrParen && isExpected && !isLikelyChoice && num >= 1 && num <= maxQNum) {
+                inInstruction = false;
+                detected.push({
+                  rawNum: num,
+                  pageNum: pr.pageNum,
+                  startTopY: Math.max(0, ln.topY - 24),
+                  endBottomY: Math.min(pr.height - 20, ln.bottomY + 16),
+                  text: m[2] ? m[2].trim() : ln.text,
+                  choices: [],
+                  hasDetectedChoices: false
+                });
+                expectedNum = num + 1;
+                continue;
+              }
+            }
+
+            if (detected.length > 0 && !inInstruction) {
+              const cur = detected[detected.length - 1];
+              if (cur.pageNum === pr.pageNum) {
+                cur.endBottomY = Math.max(cur.endBottomY, Math.min(pr.height - 20, ln.bottomY + 14));
+              }
+              if (choiceRegex.test(ln.text)) {
+                cur.choices.push(ln.text);
+                cur.hasDetectedChoices = true;
+              } else {
+                cur.text += (cur.text ? '\n' : '') + ln.text;
+              }
+            }
+          }
+        }
+
+        progressText.textContent = `กำลังตัดภาพโจทย์แต่ละข้อ (${detected.length} ข้อ)...`;
+        for (let i = 0; i < detected.length; i++) {
+          const q = detected[i];
+          const pr = pageRecords.find(p => p.pageNum === q.pageNum);
+          if (!pr) continue;
+          const nextQ = detected[i + 1];
+          let cropBottom = q.endBottomY + 16;
+          if (nextQ && nextQ.pageNum === q.pageNum) {
+            cropBottom = Math.max(q.startTopY + 60, nextQ.startTopY - 8);
+          } else {
+            cropBottom = Math.min(pr.height - 16, Math.max(q.endBottomY + 24, q.startTopY + 120));
+          }
+          cropBottom = Math.min(pr.height, cropBottom);
+          const cropHeight = Math.max(50, Math.floor(cropBottom - q.startTopY));
+
+          const cropCanvas = document.createElement('canvas');
+          cropCanvas.width = pr.width;
+          cropCanvas.height = cropHeight;
+          const cctx = cropCanvas.getContext('2d');
+          cctx.fillStyle = '#ffffff';
+          cctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+          cctx.drawImage(pr.canvas, 0, Math.floor(q.startTopY), pr.width, cropHeight, 0, 0, pr.width, cropHeight);
+          q.imageDataUrl = cropCanvas.toDataURL('image/jpeg', 0.9);
+        }
+
+        let candidates = detected.map((q, idx) => {
+          const qNum = isAlevel ? q.rawNum : idx + 1;
+          const isSubj = isAlevel && qNum >= 26;
+          return {
+            rawNum: q.rawNum,
+            text: q.text,
+            choices: q.choices.length > 0 ? q.choices : ['1.', '2.', '3.', '4.', '5.'],
+            hasDetectedChoices: q.hasDetectedChoices,
+            type: isSubj ? 'subjective' : 'objective',
+            points: isAlevel ? (isSubj ? 5 : 3) : 1,
+            answerIndex: null,
+            answerText: '',
+            imageDataUrl: q.imageDataUrl,
+            included: true,
+            isLikelyInstruction: false
+          };
+        });
+
+        // If A-Level Math 1 mode is active, ensure exact 30 slots (1..30)
+        if (isAlevel) {
+          const byNum = new Map();
+          candidates.forEach(c => {
+            if (!byNum.has(c.rawNum)) byNum.set(c.rawNum, c);
+          });
+          const padded = [];
+          for (let n = 1; n <= 30; n++) {
+            if (byNum.has(n)) {
+              const item = byNum.get(n);
+              item.type = n >= 26 ? 'subjective' : 'objective';
+              item.points = n >= 26 ? 5 : 3;
+              padded.push(item);
+            } else {
+              padded.push({
+                rawNum: n,
+                text: `ข้อที่ ${n} (ไม่พบอัตโนมัติ — กด "แคปภาพข้อนี้ใหม่" เพื่อเลือกจาก PDF)`,
+                choices: ['1.', '2.', '3.', '4.', '5.'],
+                hasDetectedChoices: false,
+                type: n >= 26 ? 'subjective' : 'objective',
+                points: n >= 26 ? 5 : 3,
+                answerIndex: null,
+                answerText: '',
+                imageDataUrl: null,
+                included: true,
+                isLikelyInstruction: false
+              });
+            }
+          }
+          candidates = padded;
+          state.targetSeconds = 180;
+          document.getElementById('targetSecondsInput').value = 180;
+        }
+
+        state.pendingImport = {
+          testId: sel.testId,
+          title: sel.fileName,
+          source: `PDF (${selectedNums.length}/${sel.totalPages} หน้า)`,
+          candidates
+        };
+        openModal('reviewImport');
+        if (candidates.length === 0) {
+          showToast('ไม่พบเลขข้ออัตโนมัติ คุณสามารถกด "แคปภาพโจทย์เพิ่มเองจาก PDF" ได้เลย');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('เกิดข้อผิดพลาดในการคัดแยกหน้า PDF');
+      } finally {
+        progressBox.classList.add('hidden');
+      }
+    }
+
+    // ---------- RENDER SETUP VIEW ----------
+    function renderSetupView() {
+      document.getElementById('libraryCountBadge').textContent = state.tests.length;
+
+      // Test list
+      const listEl = document.getElementById('testListContainer');
+      if (state.tests.length === 0) {
+        listEl.innerHTML = `<div class="text-sm text-slate-400 text-center py-8">ยังไม่มีชุดข้อสอบ</div>`;
+      } else {
+        listEl.innerHTML = state.tests.map(t => {
+          const isSelected = t.id === state.selectedTestId;
+          const hasPdf = Boolean(state.pdfDocs[t.id]);
+          return `
+            <div class="group rounded-xl border p-3 transition cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'}" data-select-test="${t.id}">
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(t.title)}</div>
+                <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                  <span>${t.questions.length} ข้อ</span>
+                  <span>•</span>
+                  <span>${escapeHtml(t.source || 'กำหนดเอง')}</span>
+                  ${hasPdf ? '<span class="px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded text-[10px] font-semibold">มี PDF</span>' : ''}
+                </div>
+              </div>
+              <button type="button" data-delete-test="${t.id}" title="ลบชุดข้อสอบ" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 opacity-70 group-hover:opacity-100 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Selected test panel
+      const selected = state.tests.find(t => t.id === state.selectedTestId) || state.tests[0];
+      if (selected) {
+        state.selectedTestId = selected.id;
+        document.getElementById('selectedTestTitle').textContent = selected.title;
+        document.getElementById('selectedTestMeta').textContent = `${selected.questions.length} ข้อ • ${selected.source || 'กำหนดเอง'}`;
+        document.getElementById('previewCountLabel').textContent = `แสดง ${Math.min(selected.questions.length, 6)} จาก ${selected.questions.length} ข้อ`;
+        document.getElementById('startExamBtn').disabled = selected.questions.length === 0;
+
+        const previewEl = document.getElementById('questionPreviewList');
+        previewEl.innerHTML = selected.questions.slice(0, 6).map((q, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs space-y-1">
+            <div class="font-semibold text-slate-800 line-clamp-2">
+              <span class="text-indigo-600">ข้อ ${idx + 1}:</span> ${escapeHtml(q.text)}
+            </div>
+            <div class="text-slate-500 truncate">${q.choices.map(c => escapeHtml(c)).join(' | ')}</div>
+          </div>
+        `).join('');
+      }
+
+      // History
+      const historySec = document.getElementById('historySection');
+      const historyList = document.getElementById('historyList');
+      if (state.history.length > 0) {
+        historySec.classList.remove('hidden');
+        historyList.innerHTML = state.history.slice(0, 6).map(h => `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHtml(h.testTitle)}</div>
+              <div class="text-xs text-slate-400">${new Date(h.date).toLocaleString('th-TH')} • ${h.questionCount} ข้อ</div>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold tabular-nums">รวม ${formatMs(h.totalMs)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold tabular-nums">เฉลี่ย ${(h.avgMs / 1000).toFixed(1)} วิ/ข้อ</span>
+              ${h.scoreText ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">${escapeHtml(h.scoreText)}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        historySec.classList.add('hidden');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- VIEW SWITCHING ----------
+    function showView(name) {
+      document.getElementById('viewSetup').classList.toggle('hidden', name !== 'setup');
+      document.getElementById('viewRunner').classList.toggle('hidden', name !== 'runner');
+      document.getElementById('viewResults').classList.toggle('hidden', name !== 'results');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------- RUNNER LOGIC ----------
+    function startExam() {
+      const test = state.tests.find(t => t.id === state.selectedTestId);
+      if (!test || test.questions.length === 0) {
+        showToast('กรุณาเลือกชุดข้อสอบที่มีอย่างน้อย 1 ข้อ');
+        return;
+      }
+
+      clearInterval(state.runner.intervalId);
+      const count = test.questions.length;
+      const pdfDoc = state.pdfDocs[test.id] || null;
+
+      state.runner = {
+        active: true,
+        test: structuredClone(test),
+        currentIndex: 0,
+        answers: Array(count).fill(null),
+        flags: Array(count).fill(false),
+        timesMs: Array(count).fill(0),
+        lastTickAt: performance.now(),
+        totalMs: 0,
+        paused: false,
+        intervalId: null,
+        countdownAlerted: false,
+        pdfDoc,
+        pdfPage: 1,
+        pdfTotalPages: pdfDoc ? pdfDoc.numPages : 0,
+        showPdfPane: Boolean(pdfDoc)
+      };
+
+      document.getElementById('runnerTestTitle').textContent = test.title;
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      updatePauseButtonUI();
+
+      // Setup PDF viewer pane if PDF exists
+      const togglePdfBtn = document.getElementById('togglePdfPaneBtn');
+      if (pdfDoc) {
+        togglePdfBtn.classList.remove('hidden');
+        renderPdfPaneVisibility();
+        renderPdfPage(1);
+      } else {
+        togglePdfBtn.classList.add('hidden');
+        renderPdfPaneVisibility();
+      }
+
+      showView('runner');
+      renderCurrentQuestion();
+      renderQuestionNavigator();
+
+      state.runner.intervalId = setInterval(tickTimer, 100);
+      playTone('lap');
+    }
+
+    function renderPdfPaneVisibility() {
+      const pdfPane = document.getElementById('pdfViewerPane');
+      const qPane = document.getElementById('questionCardPane');
+      const navPane = document.getElementById('navigatorPane');
+
+      if (state.runner.showPdfPane && state.runner.pdfDoc) {
+        pdfPane.classList.remove('hidden');
+        qPane.className = 'lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5 relative';
+        navPane.className = 'lg:col-span-12 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3';
+      } else {
+        pdfPane.classList.add('hidden');
+        qPane.className = 'lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5 relative';
+        navPane.className = 'lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3';
+      }
+    }
+
+    async function renderPdfPage(pageNum) {
+      const pdfDoc = state.runner.pdfDoc;
+      if (!pdfDoc) return;
+      const safePage = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
+      state.runner.pdfPage = safePage;
+      document.getElementById('pdfPageIndicator').textContent = `${safePage} / ${pdfDoc.numPages}`;
+      const page = await pdfDoc.getPage(safePage);
+      const viewport = page.getViewport({ scale: 1.35 });
+      const canvas = document.getElementById('pdfRenderCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    function tickTimer() {
+      const r = state.runner;
+      if (!r.active || r.paused) return;
+
+      const now = performance.now();
+      const delta = now - r.lastTickAt;
+      r.lastTickAt = now;
+
+      r.timesMs[r.currentIndex] += delta;
+      r.totalMs += delta;
+
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const r = state.runner;
+      const qMs = r.timesMs[r.currentIndex] || 0;
+      const targetMs = state.targetSeconds * 1000;
+
+      document.getElementById('runnerTotalTime').textContent = formatMs(r.totalMs, false);
+
+      const pill = document.getElementById('questionTimerPill');
+      const dot = document.getElementById('timerPulseDot');
+      const timeEl = document.getElementById('runnerQuestionTime');
+      const labelEl = document.getElementById('questionTimerLabel');
+
+      if (state.timerMode === 'countdown') {
+        const remaining = targetMs - qMs;
+        labelEl.textContent = remaining >= 0 ? 'เวลาที่เหลือ' : 'เกินเวลาแล้ว';
+        timeEl.textContent = (remaining < 0 ? '-' : '') + formatMs(Math.abs(remaining), true);
+
+        if (remaining <= 0) {
+          setTimerColor(pill, dot, timeEl, 'rose');
+          if (!r.countdownAlerted) {
+            r.countdownAlerted = true;
+            playTone('timeout');
+            if (state.autoAdvance) {
+              if (r.currentIndex < r.test.questions.length - 1) {
+                goToQuestion(r.currentIndex + 1);
+              } else {
+                finishExam();
+              }
+            }
+          }
+        } else if (remaining <= targetMs * 0.25) {
+          setTimerColor(pill, dot, timeEl, 'amber');
+        } else {
+          setTimerColor(pill, dot, timeEl, 'emerald');
+        }
+      } else {
+        labelEl.textContent = 'เวลาข้อนี้';
+        timeEl.textContent = formatMs(qMs, true);
+        const ratio = qMs / targetMs;
+        if (ratio > 1) {
+          setTimerColor(pill, dot, timeEl, 'rose');
+        } else if (ratio > 0.75) {
+          setTimerColor(pill, dot, timeEl, 'amber');
+        } else {
+          setTimerColor(pill, dot, timeEl, 'emerald');
+        }
+      }
+    }
+
+    function setTimerColor(pill, dot, timeEl, color) {
+      pill.className = `px-3.5 py-1.5 rounded-xl border flex items-center gap-2 transition-colors bg-${color}-50 border-${color}-200`;
+      dot.className = `w-2.5 h-2.5 rounded-full bg-${color}-500 ${state.runner.paused ? '' : 'animate-pulse'}`;
+      timeEl.className = `text-xl sm:text-2xl font-extrabold tabular-nums text-${color}-700 leading-tight`;
+    }
+
+    function renderCurrentQuestion() {
+      const r = state.runner;
+      const q = r.test.questions[r.currentIndex];
+      const total = r.test.questions.length;
+
+      document.getElementById('runnerProgressText').textContent = `ข้อที่ ${r.currentIndex + 1} / ${total}`;
+      document.getElementById('runnerProgressBar').style.width = `${((r.currentIndex + 1) / total) * 100}%`;
+      document.getElementById('qNumberBadge').textContent = `ข้อที่ ${r.currentIndex + 1}`;
+
+      const prevTimeBadge = document.getElementById('qPrevTimeBadge');
+      if (r.timesMs[r.currentIndex] > 500) {
+        prevTimeBadge.textContent = `สะสม ${formatMs(r.timesMs[r.currentIndex])}`;
+        prevTimeBadge.classList.remove('hidden');
+      } else {
+        prevTimeBadge.classList.add('hidden');
+      }
+
+      // Flag button state
+      const isFlagged = r.flags[r.currentIndex];
+      const flagBtn = document.getElementById('flagQuestionBtn');
+      document.getElementById('flagBtnText').textContent = isFlagged ? 'ปักธงแล้ว' : 'ปักธง (F)';
+      flagBtn.className = isFlagged
+        ? 'px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-700 flex items-center gap-1 transition'
+        : 'px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 flex items-center gap-1 transition';
+
+      // Cropped Question Image (if available)
+      const imgContainer = document.getElementById('qImageContainer');
+      const imgEl = document.getElementById('qCroppedImage');
+      const testImgs = state.questionImages[r.test.id] || {};
+      const imgSrc = testImgs[r.currentIndex] || q.imageDataUrl || '';
+      const qTextEl = document.getElementById('qTextContainer');
+
+      if (imgSrc) {
+        imgEl.src = imgSrc;
+        imgContainer.classList.remove('hidden');
+        qTextEl.className = 'text-xs text-slate-400 leading-relaxed whitespace-pre-line hidden';
+        qTextEl.textContent = q.text;
+      } else {
+        imgContainer.classList.add('hidden');
+        imgEl.src = '';
+        qTextEl.className = 'text-base sm:text-lg font-medium text-slate-900 leading-relaxed whitespace-pre-line';
+        qTextEl.textContent = q.text;
+      }
+
+      // Choices (Objective) OR Subjective Input (อัตนัย)
+      const selectedChoice = r.answers[r.currentIndex];
+      const choicesEl = document.getElementById('qChoicesContainer');
+
+      if (q.type === 'subjective') {
+        const currentTextAns = typeof selectedChoice === 'string' ? selectedChoice : '';
+        choicesEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <label for="subjectiveAnswerInput" class="block text-xs font-bold text-indigo-700">ข้อสอบอัตนัย — พิมพ์คำตอบของคุณ</label>
+            <input id="subjectiveAnswerInput" type="text" value="${escapeHtml(currentTextAns)}" placeholder="พิมพ์ตัวเลขหรือคำตอบที่นี่ แล้วกด Enter เพื่อไปข้อถัดไป..." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        `;
+        const subInput = document.getElementById('subjectiveAnswerInput');
+        if (subInput) {
+          subInput.focus();
+          subInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            state.runner.answers[state.runner.currentIndex] = val.trim() === '' ? null : val;
+            renderQuestionNavigator();
+          });
+          subInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (state.runner.currentIndex < state.runner.test.questions.length - 1) {
+                goToQuestion(state.runner.currentIndex + 1);
+              } else {
+                finishExam();
+              }
+            }
+          });
+        }
+      } else {
+        choicesEl.innerHTML = q.choices.map((c, idx) => {
+          const isPicked = selectedChoice === idx;
+          return `
+            <button type="button" data-choice-idx="${idx}" class="w-full text-left px-4 py-3.5 rounded-xl border transition flex items-center gap-3 ${isPicked ? 'border-indigo-600 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-600/20' : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-800'}">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isPicked ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                ${idx + 1}
+              </span>
+              <span class="text-sm sm:text-base font-medium leading-snug">${escapeHtml(c)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Prev/Next buttons
+      document.getElementById('prevQuestionBtn').disabled = r.currentIndex === 0;
+      const isLast = r.currentIndex === total - 1;
+      document.getElementById('nextBtnText').textContent = isLast ? 'จบและส่งข้อสอบ' : 'ข้อถัดไป (Next & Lap)';
+
+      updateTimerDisplay();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderQuestionNavigator() {
+      const r = state.runner;
+      const answeredCount = r.answers.filter(a => a !== null).length;
+      document.getElementById('answeredCountText').textContent = `ตอบแล้ว ${answeredCount}/${r.test.questions.length}`;
+
+      const grid = document.getElementById('questionGridNav');
+      grid.innerHTML = r.test.questions.map((_, idx) => {
+        const isCurrent = idx === r.currentIndex;
+        const isAnswered = r.answers[idx] !== null;
+        const isFlagged = r.flags[idx];
+        let cls = 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+        if (isCurrent) {
+          cls = 'border-indigo-600 bg-indigo-600 text-white shadow-sm';
+        } else if (isFlagged) {
+          cls = 'border-amber-400 bg-amber-100 text-amber-800';
+        } else if (isAnswered) {
+          cls = 'border-emerald-400 bg-emerald-50 text-emerald-800';
+        }
+        return `
+          <button type="button" data-nav-q="${idx}" class="h-9 rounded-lg border text-xs font-bold transition flex items-center justify-center relative ${cls}">
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function goToQuestion(index) {
+      const r = state.runner;
+      if (!r.active || r.paused) return;
+      if (index < 0 || index >= r.test.questions.length) return;
+      // Flush current tick
+      const now = performance.now();
+      r.timesMs[r.currentIndex] += now - r.lastTickAt;
+      r.totalMs += now - r.lastTickAt;
+      r.lastTickAt = now;
+
+      r.currentIndex = index;
+      r.countdownAlerted = false;
+      playTone('lap');
+      renderCurrentQuestion();
+      renderQuestionNavigator();
+    }
+
+    function togglePause() {
+      const r = state.runner;
+      if (!r.active) return;
+      if (!r.paused) {
+        const now = performance.now();
+        r.timesMs[r.currentIndex] += now - r.lastTickAt;
+        r.totalMs += now - r.lastTickAt;
+        r.paused = true;
+        document.getElementById('pauseOverlay').classList.remove('hidden');
+      } else {
+        r.paused = false;
+        r.lastTickAt = performance.now();
+        document.getElementById('pauseOverlay').classList.add('hidden');
+      }
+      updatePauseButtonUI();
+      updateTimerDisplay();
+    }
+
+    function updatePauseButtonUI() {
+      const icon = document.getElementById('pauseResumeIcon');
+      const text = document.getElementById('pauseResumeText');
+      if (state.runner.paused) {
+        icon.setAttribute('data-lucide', 'play');
+        text.textContent = 'ทำต่อ (P)';
+      } else {
+        icon.setAttribute('data-lucide', 'pause');
+        text.textContent = 'พัก (P)';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function finishExam() {
+      const r = state.runner;
+      if (!r.active) return;
+
+      if (!r.paused) {
+        const now = performance.now();
+        r.timesMs[r.currentIndex] += now - r.lastTickAt;
+        r.totalMs += now - r.lastTickAt;
+      }
+
+      clearInterval(r.intervalId);
+      r.active = false;
+      playTone('finish');
+
+      const questions = r.test.questions;
+      const count = questions.length;
+      const avgMs = r.totalMs / count;
+      const targetMs = state.targetSeconds * 1000;
+
+      let minIdx = 0;
+      let maxIdx = 0;
+      let hasKeyCount = 0;
+      let correctCount = 0;
+
+      r.timesMs.forEach((t, i) => {
+        if (t < r.timesMs[minIdx]) minIdx = i;
+        if (t > r.timesMs[maxIdx]) maxIdx = i;
+        const q = questions[i];
+        if (q.type === 'subjective') {
+          if (q.answerText && String(q.answerText).trim() !== '') {
+            hasKeyCount++;
+            if (normalizeAnswerText(r.answers[i]) === normalizeAnswerText(q.answerText)) {
+              correctCount++;
+            }
+          }
+        } else if (q.answerIndex !== null && q.answerIndex !== undefined) {
+          hasKeyCount++;
+          if (r.answers[i] === q.answerIndex) correctCount++;
+        }
+      });
+
+      const scoreText = hasKeyCount > 0 ? `${correctCount}/${hasKeyCount} คะแนน` : null;
+
+      const resultObj = {
+        testId: r.test.id,
+        testTitle: r.test.title,
+        date: Date.now(),
+        questionCount: count,
+        totalMs: r.totalMs,
+        avgMs,
+        targetSeconds: state.targetSeconds,
+        minIdx,
+        maxIdx,
+        timesMs: [...r.timesMs],
+        answers: [...r.answers],
+        questions: structuredClone(questions),
+        scoreText,
+        hasKeyCount,
+        correctCount
+      };
+
+      state.lastResult = resultObj;
+      state.history.unshift({
+        testTitle: resultObj.testTitle,
+        date: resultObj.date,
+        questionCount: resultObj.questionCount,
+        totalMs: resultObj.totalMs,
+        avgMs: resultObj.avgMs,
+        scoreText: resultObj.scoreText
+      });
+      saveStorage();
+      renderResultsView(resultObj);
+      showView('results');
+    }
+
+    // ---------- RESULTS VIEW ----------
+    function computeResultStats(res) {
+      const targetMs = res.targetSeconds * 1000;
+      const count = res.questions.length;
+      let hasKeyCount = 0;
+      let correctCount = 0;
+      let earnedPoints = 0;
+      let gradedMaxPoints = 0;
+      let totalMaxPoints = 0;
+      let objEarnedPts = 0, objMaxPts = 0;
+      let subjEarnedPts = 0, subjMaxPts = 0;
+      let paceHitCount = 0;
+      let correctTimeSum = 0;
+      let wrongTimeSum = 0;
+      let wrongCount = 0;
+      let objCorrect = 0, objTotal = 0;
+      let subjCorrect = 0, subjTotal = 0;
+
+      let fastCorrect = 0, slowCorrect = 0, wrongAll = 0, ungraded = 0;
+
+      const rowDetails = res.questions.map((q, i) => {
+        const ms = res.timesMs[i] || 0;
+        const onPace = ms <= targetMs;
+        if (onPace) paceHitCount++;
+
+        const picked = res.answers[i];
+        let isGraded = false;
+        let isCorrect = false;
+        let pickedLabel = '-';
+        let keyLabel = '-';
+
+        if (q.type === 'subjective') {
+          pickedLabel = picked !== null && picked !== '' ? String(picked) : '-';
+          if (q.answerText && String(q.answerText).trim() !== '') {
+            isGraded = true;
+            keyLabel = String(q.answerText);
+            isCorrect = normalizeAnswerText(picked) === normalizeAnswerText(q.answerText);
+            subjTotal++;
+            if (isCorrect) subjCorrect++;
+          }
+        } else {
+          pickedLabel = picked !== null && picked !== undefined ? (q.choices[picked] || `ตัวเลือก ${picked + 1}`) : '-';
+          if (q.answerIndex !== null && q.answerIndex !== undefined) {
+            isGraded = true;
+            keyLabel = q.choices[q.answerIndex] || `ตัวเลือก ${q.answerIndex + 1}`;
+            isCorrect = picked === q.answerIndex;
+            objTotal++;
+            if (isCorrect) objCorrect++;
+          }
+        }
+
+        const pts = q.points || 1;
+        totalMaxPoints += pts;
+        if (isGraded) {
+          hasKeyCount++;
+          gradedMaxPoints += pts;
+          if (q.type === 'subjective') subjMaxPts += pts;
+          else objMaxPts += pts;
+
+          if (isCorrect) {
+            correctCount++;
+            earnedPoints += pts;
+            if (q.type === 'subjective') subjEarnedPts += pts;
+            else objEarnedPts += pts;
+            correctTimeSum += ms;
+            if (onPace) fastCorrect++;
+            else slowCorrect++;
+          } else {
+            wrongCount++;
+            wrongTimeSum += ms;
+            wrongAll++;
+          }
+        } else {
+          ungraded++;
+        }
+
+        return { q, i, ms, onPace, isGraded, isCorrect, pickedLabel, keyLabel };
+      });
+
+      const half = Math.ceil(count / 2);
+      const firstHalfAvg = res.timesMs.slice(0, half).reduce((a, b) => a + b, 0) / Math.max(1, half);
+      const secondHalf = res.timesMs.slice(half);
+      const secondHalfAvg = secondHalf.length > 0 ? secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length : firstHalfAvg;
+
+      return {
+        hasKeyCount, correctCount, wrongCount, paceHitCount,
+        earnedPoints, gradedMaxPoints, totalMaxPoints,
+        objEarnedPts, objMaxPts, subjEarnedPts, subjMaxPts,
+        correctAvgMs: correctCount > 0 ? correctTimeSum / correctCount : null,
+        wrongAvgMs: wrongCount > 0 ? wrongTimeSum / wrongCount : null,
+        objCorrect, objTotal, subjCorrect, subjTotal,
+        fastCorrect, slowCorrect, wrongAll, ungraded,
+        firstHalfAvg, secondHalfAvg,
+        rowDetails
+      };
+    }
+
+    function renderResultsView(res) {
+      const stats = computeResultStats(res);
+      document.getElementById('resultTestTitle').textContent = res.testTitle;
+      document.getElementById('resultTimestamp').textContent = `ทำเมื่อ ${new Date(res.date).toLocaleString('th-TH')} • ${res.questionCount} ข้อ`;
+
+      const answeredCount = res.answers.filter(a => a !== null && a !== '').length;
+      if (stats.hasKeyCount > 0) {
+        const hasWeighted = stats.gradedMaxPoints > stats.hasKeyCount;
+        if (hasWeighted) {
+          document.getElementById('kpiScore').textContent = `${stats.earnedPoints} / ${stats.gradedMaxPoints} คะแนน`;
+          const parts = [];
+          if (stats.objTotal > 0) parts.push(`ปรนัย ${stats.objCorrect}/${stats.objTotal} (${stats.objEarnedPts}/${stats.objMaxPts} คะแนน)`);
+          if (stats.subjTotal > 0) parts.push(`อัตนัย ${stats.subjCorrect}/${stats.subjTotal} (${stats.subjEarnedPts}/${stats.subjMaxPts} คะแนน)`);
+          document.getElementById('kpiScoreSub').textContent = parts.join(' • ');
+        } else {
+          const pct = ((stats.correctCount / stats.hasKeyCount) * 100).toFixed(1);
+          document.getElementById('kpiScore').textContent = `${stats.correctCount} / ${stats.hasKeyCount} (${pct}%)`;
+          const parts = [];
+          if (stats.objTotal > 0) parts.push(`ปรนัย ${stats.objCorrect}/${stats.objTotal}`);
+          if (stats.subjTotal > 0) parts.push(`อัตนัย ${stats.subjCorrect}/${stats.subjTotal}`);
+          document.getElementById('kpiScoreSub').textContent = parts.join(' • ') || `ตอบครบ ${answeredCount}/${res.questionCount} ข้อ`;
+        }
+      } else {
+        document.getElementById('kpiScore').textContent = `${answeredCount} / ${res.questionCount}`;
+        document.getElementById('kpiScoreSub').textContent = `ยังไม่ได้ใส่เฉลย (กด "ปรับ/อัปโหลดเฉลยใหม่" เพื่อตรวจคะแนน)`;
+      }
+
+      document.getElementById('kpiTotalTime').textContent = formatMs(res.totalMs);
+      document.getElementById('kpiTotalSub').textContent = `เป้าหมายรวม ${formatMs(res.targetSeconds * 1000 * res.questionCount)}`;
+
+      document.getElementById('kpiAvgTime').textContent = `${(res.avgMs / 1000).toFixed(1)} วินาที`;
+      if (stats.correctAvgMs !== null || stats.wrongAvgMs !== null) {
+        const cStr = stats.correctAvgMs !== null ? `${(stats.correctAvgMs / 1000).toFixed(1)}วิ` : '-';
+        const wStr = stats.wrongAvgMs !== null ? `${(stats.wrongAvgMs / 1000).toFixed(1)}วิ` : '-';
+        document.getElementById('kpiAvgSub').textContent = `ข้อถูกเฉลี่ย ${cStr} • ข้อผิดเฉลี่ย ${wStr}`;
+      } else {
+        document.getElementById('kpiAvgSub').textContent = `เทียบเป้า ${res.targetSeconds} วินาที/ข้อ`;
+      }
+
+      const minSec = (res.timesMs[res.minIdx] / 1000).toFixed(1);
+      const maxSec = (res.timesMs[res.maxIdx] / 1000).toFixed(1);
+      document.getElementById('kpiMinMax').textContent = `${minSec}วิ / ${maxSec}วิ`;
+      document.getElementById('kpiMinMaxSub').textContent = `เร็วสุดข้อ ${res.minIdx + 1} • ช้าสุดข้อ ${res.maxIdx + 1}`;
+
+      const hitPct = ((stats.paceHitCount / Math.max(1, res.questionCount)) * 100).toFixed(0);
+      document.getElementById('kpiPaceHit').textContent = `${hitPct}%`;
+      document.getElementById('kpiPaceHitSub').textContent = `ทันเป้า ${stats.paceHitCount} / ${res.questionCount} ข้อ (≤${res.targetSeconds}วิ)`;
+
+      const h1 = (stats.firstHalfAvg / 1000).toFixed(1);
+      const h2 = (stats.secondHalfAvg / 1000).toFixed(1);
+      document.getElementById('kpiHalfTrend').textContent = `${h1}วิ vs ${h2}วิ`;
+      const diff = stats.secondHalfAvg - stats.firstHalfAvg;
+      document.getElementById('kpiHalfTrendSub').textContent = Math.abs(diff) < 1500
+        ? 'ความเร็วสม่ำเสมอตลอดชุด'
+        : (diff > 0 ? `ครึ่งหลังช้าลง +${(diff/1000).toFixed(1)} วิ/ข้อ` : `ครึ่งหลังเร็วขึ้น ${Math.abs(diff/1000).toFixed(1)} วิ/ข้อ`);
+
+      // Table with Filter
+      const tbody = document.getElementById('resultTableBody');
+      const targetMs = res.targetSeconds * 1000;
+      const filtered = stats.rowDetails.filter(item => {
+        if (state.resultFilter === 'wrong') return item.isGraded && !item.isCorrect;
+        if (state.resultFilter === 'slow') return !item.onPace;
+        if (state.resultFilter === 'subjective') return item.q.type === 'subjective';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">ไม่มีข้อสอบในตัวกรองนี้</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(({ q, i, ms, isGraded, isCorrect, pickedLabel, keyLabel }) => {
+          const sec = (ms / 1000).toFixed(1);
+          const ratio = ms / targetMs;
+          let speedBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">เร็วกว่าเป้า</span>`;
+          if (ratio > 1) {
+            speedBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">เกินเป้า (+${((ms - targetMs)/1000).toFixed(1)}วิ)</span>`;
+          } else if (ratio > 0.75) {
+            speedBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">พอดีเป้า</span>`;
+          }
+
+          const typeBadge = q.type === 'subjective'
+            ? `<span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-semibold">อัตนัย</span>`
+            : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-semibold">ปรนัย</span>`;
+
+          let gradeBadge = `<span class="text-xs text-slate-400">ยังไม่ตรวจ</span>`;
+          if (isGraded) {
+            gradeBadge = isCorrect
+              ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ ถูก</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">✗ ผิด</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 font-bold text-slate-800">${i + 1}</td>
+              <td class="px-4 py-3">${typeBadge}</td>
+              <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(pickedLabel)}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(keyLabel)}</td>
+              <td class="px-4 py-3">${gradeBadge}</td>
+              <td class="px-4 py-3 font-semibold tabular-nums text-slate-900">${sec} วินาที</td>
+              <td class="px-4 py-3">${speedBadge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Chart 1: Speed per Question
+      const ctx = document.getElementById('speedChartCanvas').getContext('2d');
+      if (state.chartInstance) state.chartInstance.destroy();
+      const labels = res.questions.map((_, i) => `ข้อ ${i + 1}`);
+      const dataSec = res.timesMs.map(ms => Number((ms / 1000).toFixed(2)));
+      const bgColors = res.timesMs.map(ms => {
+        const r = ms / targetMs;
+        if (r > 1) return 'rgba(244, 63, 94, 0.85)';
+        if (r > 0.75) return 'rgba(245, 158, 11, 0.85)';
+        return 'rgba(16, 185, 129, 0.85)';
+      });
+
+      state.chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'เวลาที่ใช้ (วินาที)', data: dataSec, backgroundColor: bgColors, borderRadius: 6 },
+            { label: `เวลาเป้าหมาย (${res.targetSeconds} วิ)`, data: Array(res.questionCount).fill(res.targetSeconds), type: 'line', borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'วินาที' } } } }
+      });
+
+      // Chart 2: Doughnut Breakdown
+      const bCtx = document.getElementById('breakdownChartCanvas').getContext('2d');
+      if (state.breakdownChartInstance) state.breakdownChartInstance.destroy();
+      state.breakdownChartInstance = new Chart(bCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['ถูกและทันเวลา', 'ถูกแต่เกินเวลา', 'ตอบผิด', 'ยังไม่ตรวจเฉลย'],
+          datasets: [{
+            data: [stats.fastCorrect, stats.slowCorrect, stats.wrongAll, stats.ungraded],
+            backgroundColor: ['#10b981', '#f59e0b', '#f43f5e', '#cbd5e1'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function exportResultCsv() {
+      const res = state.lastResult;
+      if (!res) return;
+      const rows = [['ข้อที่', 'โจทย์', 'คำตอบที่เลือก', 'เวลาที่ใช้(วินาที)', 'สถานะเทียบเป้า']];
+      const targetMs = res.targetSeconds * 1000;
+      res.questions.forEach((q, i) => {
+        const sec = (res.timesMs[i] / 1000).toFixed(2);
+        const picked = res.answers[i] !== null ? (q.choices[res.answers[i]] || `ตัวเลือก ${res.answers[i] + 1}`) : 'ไม่ได้ตอบ';
+        const status = res.timesMs[i] > targetMs ? 'เกินเป้า' : 'ตามเป้า';
+        rows.push([i + 1, `"${q.text.replace(/"/g, '""')}"`, `"${picked.replace(/"/g, '""')}"`, sec, status]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `speedtest_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว');
+    }
+
+    // ---------- EDITOR / PASTE / BLANK SHEET MODALS ----------
+    function openModal(mode) {
+      state.modalMode = mode;
+      const modal = document.getElementById('editorModal');
+      const title = document.getElementById('editorModalTitle');
+      const body = document.getElementById('editorModalBody');
+
+      if (mode === 'paste') {
+        title.textContent = 'วางข้อความข้อสอบเพื่อแปลงเป็น Speed Test';
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อชุดข้อสอบ</label>
+              <input id="modalTestTitle" type="text" value="ชุดข้อสอบใหม่" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">วางข้อความข้อสอบ (ขึ้นต้นข้อด้วย 1., 2. หรือ ข้อ 1 และตัวเลือก ก. ข. ค. ง. หรือ A. B. C. D.)</label>
+              <textarea id="modalRawText" rows="10" placeholder="1. เมืองหลวงของประเทศไทยคือข้อใด?&#10;ก. เชียงใหม่&#10;ข. กรุงเทพมหานคร&#10;ค. ขอนแก่น&#10;ง. ภูเก็ต" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+          </div>
+        `;
+      } else if (mode === 'blank') {
+        title.textContent = 'สร้างกระดาษคำตอบเปล่า (สำหรับจับเวลาคู่กับข้อสอบกระดาษ)';
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อชุดข้อสอบ</label>
+              <input id="modalBlankTitle" type="text" value="กระดาษคำตอบจับเวลา" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนข้อ</label>
+                <input id="modalBlankCount" type="number" min="1" max="200" value="20" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">รูปแบบตัวเลือก</label>
+                <select id="modalBlankChoices" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="th4">ก. ข. ค. ง. (4 ตัวเลือก)</option>
+                  <option value="th5">ก. ข. ค. ง. จ. (5 ตัวเลือก)</option>
+                  <option value="en4">A. B. C. D. (4 ตัวเลือก)</option>
+                  <option value="en5">A. B. C. D. E. (5 ตัวเลือก)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (mode === 'selectPdfPages') {
+        const sel = state.pendingPdfSelection;
+        if (!sel) return;
+        title.textContent = `เลือกหน้า PDF ที่ต้องการคัดแยกข้อสอบ (${sel.totalPages} หน้า)`;
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="text-indigo-900">
+                เลือกแล้ว <strong id="pdfSelectedPageCount">${sel.pages.filter(p => p.selected).length}</strong> / ${sel.totalPages} หน้า
+                <span class="text-indigo-600 ml-1">(แนะนำให้ติ๊กหน้าปก คำชี้แจง และหน้าเฉลยออก)</span>
+              </div>
+              <label class="flex items-center gap-1.5 font-semibold text-indigo-900 cursor-pointer">
+                <input id="modalAlevelToggle" type="checkbox" class="rounded border-indigo-300 text-indigo-600" ${sel.alevelMath1Mode ? 'checked' : ''} />
+                <span>โหมด A-Level คณิต 1 (30 ข้อ • 100 คะแนน)</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="pdfSelectAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100">เลือกทั้งหมด</button>
+                <button id="pdfClearAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold hover:bg-slate-100">ล้างทั้งหมด</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span class="font-semibold text-slate-700">เลือกตามช่วงหน้า:</span>
+              <span>ตั้งแต่หน้า</span>
+              <input id="pdfRangeFrom" type="number" min="1" max="${sel.totalPages}" value="1" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white" />
+              <span>ถึง</span>
+              <input id="pdfRangeTo" type="number" min="1" max="${sel.totalPages}" value="${sel.totalPages}" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white" />
+              <button id="pdfApplyRangeBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-700">ใช้ช่วงนี้</button>
+            </div>
+            <div id="pdfPagesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[46vh] overflow-y-auto pr-1">
+              ${sel.pages.map((p, idx) => `
+                <label class="pdf-page-card cursor-pointer rounded-xl border p-2 transition flex flex-col gap-1.5 ${p.selected ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-white opacity-65'}" data-page-idx="${idx}">
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-800">
+                    <span>หน้า ${p.pageNum}</span>
+                    <input type="checkbox" class="pdf-page-check rounded border-slate-300 text-indigo-600" ${p.selected ? 'checked' : ''} />
+                  </div>
+                  <img src="${p.thumbUrl}" alt="หน้า ${p.pageNum}" class="w-full h-36 object-contain rounded border border-slate-200 bg-white" />
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (mode === 'manualCrop') {
+        const mc = state.manualCropState;
+        const pdfDoc = state.pdfDocs[mc.testId];
+        if (!pdfDoc) return;
+        mc.totalPages = pdfDoc.numPages;
+        mc.rect = null;
+        title.textContent = 'แคปภาพโจทย์จากหน้า PDF ด้วยตัวเอง';
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+              <div class="flex items-center gap-2">
+                <button id="mcPrevPageBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-semibold">หน้าก่อน</button>
+                <span id="mcPageLabel" class="font-bold text-slate-800 tabular-nums">หน้า ${mc.pageNum} / ${mc.totalPages}</span>
+                <button id="mcNextPageBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-semibold">หน้าถัดไป</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-600">ประเภทข้อ:</span>
+                <select id="mcQuestionType" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="objective">ปรนัย (เลือกช้อยส์)</option>
+                  <option value="subjective">อัตนัย (เติมคำตอบ)</option>
+                </select>
+              </div>
+            </div>
+            <p class="text-xs text-indigo-700 font-medium">ลากคลุมกรอบสี่เหลี่ยมบนภาพหน้า PDF ด้านล่างเพื่อเลือกบริเวณโจทย์ที่ต้องการแคป</p>
+            <div class="relative overflow-auto max-h-[52vh] bg-slate-100 rounded-xl p-2 flex justify-center">
+              <canvas id="manualCropCanvas" class="border border-slate-300 rounded shadow bg-white cursor-crosshair touch-none max-w-full"></canvas>
+            </div>
+          </div>
+        `;
+        setTimeout(() => renderManualCropCanvas(), 30);
+      } else if (mode === 'reviewImport') {
+        const imp = state.pendingImport;
+        if (!imp) return;
+        const skippedCount = imp.candidates.filter(c => !c.included).length;
+        const includedCount = imp.candidates.filter(c => c.included).length;
+        const hasPdf = Boolean(state.pdfDocs[imp.testId]);
+        title.textContent = 'ตรวจสอบข้อสอบ & เลือกข้อแรกก่อนเริ่มจับเวลา';
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-bold">คัดกรองอัตโนมัติ:</span> เลือกไว้ <strong id="reviewIncludedCount">${includedCount}</strong> ข้อ
+                ${skippedCount > 0 ? `<span class="text-amber-700 font-semibold">(ตัดส่วนที่คาดว่าเป็นคำแนะนำ/ไม่มีตัวเลือกออก ${skippedCount} รายการ)</span>` : ''}
+              </div>
+              <span class="text-indigo-700">กดปุ่ม <strong>"ตั้งเป็นข้อแรก"</strong> หรือสลับ <strong>ปรนัย/อัตนัย</strong> ได้ทันที</span>
+            </div>
+            ${hasPdf ? `
+            <div class="flex justify-end">
+              <button id="openManualCropFromImportBtn" type="button" class="px-3.5 py-2 rounded-xl bg-violet-50 border border-violet-200 hover:bg-violet-100 text-violet-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="crop" class="w-4 h-4"></i>
+                + แคปภาพโจทย์เพิ่มเองจาก PDF
+              </button>
+            </div>` : ''}
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อชุดข้อสอบ</label>
+              <input id="reviewImportTitle" type="text" value="${escapeHtml(imp.title)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div id="reviewCandidatesList" class="space-y-2 max-h-[48vh] overflow-y-auto pr-1">
+              ${imp.candidates.map((c, idx) => `
+                <div class="review-cand-row p-3 rounded-xl border transition flex items-start gap-3 ${c.included ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50/50 opacity-75'}" data-cand-idx="${idx}">
+                  <input type="checkbox" class="review-cand-check mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" ${c.included ? 'checked' : ''} />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">เลขเดิม #${c.rawNum}</span>
+                      ${c.hasDetectedChoices
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">พบ ${c.choices.length} ตัวเลือก</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-semibold">ไม่มีตัวเลือก (อาจเป็นคำแนะนำ)</span>`
+                      }
+                    </div>
+                    ${c.imageDataUrl ? `<img src="${c.imageDataUrl}" alt="ภาพข้อ ${c.rawNum}" class="max-h-28 w-auto rounded-lg border border-slate-200 bg-white mt-1" />` : `<p class="text-xs sm:text-sm text-slate-800 line-clamp-2">${escapeHtml(c.text)}</p>`}
+                  </div>
+                  <div class="shrink-0 flex flex-col gap-1.5 items-end">
+                    <button type="button" data-set-first="${idx}" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-[11px] font-semibold transition">
+                      ตั้งเป็นข้อแรก
+                    </button>
+                    <button type="button" data-toggle-cand-type="${idx}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${c.type === 'subjective' ? 'border-violet-300 bg-violet-100 text-violet-800' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'}">
+                      ${c.type === 'subjective' ? 'อัตนัย' : 'ปรนัย'} ${c.points ? `(${c.points} คะแนน)` : ''}
+                    </button>
+                    ${hasPdf ? `<button type="button" data-recrop-idx="${idx}" class="px-2.5 py-1 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-600 hover:text-white text-violet-700 text-[11px] font-semibold transition">แคปข้อนี้ใหม่</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (mode === 'answerKey') {
+        const test = state.tests.find(t => t.id === state.selectedTestId);
+        if (!test) return;
+        title.textContent = `อัปโหลด/เพิ่มเฉลย & ตั้งค่าปรนัย/อัตนัย (${test.questions.length} ข้อ)`;
+        body.innerHTML = `
+          <div class="space-y-4">
+            <!-- Quick Bulk Import / File Upload -->
+            <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-900">นำเข้าเฉลยรวดเดียว (หรืออัปโหลดไฟล์ .txt / .csv)</span>
+                <label class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
+                  อัปโหลดไฟล์เฉลย (.txt/.csv)
+                  <input id="answerKeyFileInput" type="file" accept=".txt,.csv" class="hidden" />
+                </label>
+              </div>
+              <div class="flex gap-2">
+                <input id="bulkAnswerInput" type="text" placeholder="วางเฉลยเรียงข้อ เช่น 3, 1, 4, 2, 5 หรือ 26: 12.5, 27: 40" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button id="applyBulkAnswerBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">นำเข้าเฉลย</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-indigo-200/70 text-xs">
+                <span class="font-semibold text-slate-700">ตั้งช่วงข้อเป็นอัตนัย:</span>
+                <span>ข้อ</span>
+                <input id="subjFromInput" type="number" min="1" max="${test.questions.length}" value="${Math.max(1, test.questions.length - 4)}" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white text-xs" />
+                <span>ถึง</span>
+                <input id="subjToInput" type="number" min="1" max="${test.questions.length}" value="${test.questions.length}" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white text-xs" />
+                <button id="applySubjRangeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">เปลี่ยนเป็นอัตนัย</button>
+              </div>
+            </div>
+
+            <!-- Per-Question Answer Key List -->
+            <div id="answerKeyRows" class="space-y-2 max-h-[42vh] overflow-y-auto pr-1">
+              ${test.questions.map((q, idx) => `
+                <div class="ak-row p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2" data-q-idx="${idx}">
+                  <span class="text-xs font-bold text-slate-800 w-14">ข้อ ${idx + 1}</span>
+                  <select class="ak-type px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">
+                    <option value="objective" ${q.type !== 'subjective' ? 'selected' : ''}>ปรนัย (เลือกช้อยส์)</option>
+                    <option value="subjective" ${q.type === 'subjective' ? 'selected' : ''}>อัตนัย (เติมคำตอบ)</option>
+                  </select>
+                  <div class="ak-val-wrap flex-1 min-w-[160px]">
+                    ${q.type === 'subjective'
+                      ? `<input type="text" class="ak-subj-val w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" value="${escapeHtml(q.answerText || '')}" placeholder="เฉลยอัตนัย (เช่น 42)" />`
+                      : `<select class="ak-obj-val w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                          <option value="">-- ยังไม่ระบุเฉลย --</option>
+                          ${q.choices.map((c, ci) => `<option value="${ci}" ${q.answerIndex === ci ? 'selected' : ''}>ตัวเลือก ${ci + 1} (${escapeHtml(c.slice(0, 18))})</option>`).join('')}
+                        </select>`
+                    }
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (mode === 'edit') {
+        const test = state.tests.find(t => t.id === state.selectedTestId);
+        if (!test) return;
+        title.textContent = `แก้ไขข้อสอบ: ${test.title}`;
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <input id="editTestTitleInput" type="text" value="${escapeHtml(test.title)}" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="addQuestionRowBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มข้อ
+              </button>
+            </div>
+            <div id="editQuestionsList" class="space-y-3">
+              ${test.questions.map((q, idx) => renderEditQuestionRow(q, idx)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderEditQuestionRow(q, idx) {
+      return `
+        <div class="edit-q-row p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2" data-idx="${idx}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-700">ข้อที่ ${idx + 1}</span>
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-500 flex items-center gap-1">
+                เฉลย:
+                <select class="edit-q-ans px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs">
+                  <option value="">ไม่ระบุ</option>
+                  ${q.choices.map((c, ci) => `<option value="${ci}" ${q.answerIndex === ci ? 'selected' : ''}>ตัวเลือก ${ci + 1}</option>`).join('')}
+                </select>
+              </label>
+              <button type="button" class="remove-q-row text-slate-400 hover:text-rose-600 p-1" title="ลบข้อนี้">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <textarea rows="2" class="edit-q-text w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm">${escapeHtml(q.text)}</textarea>
+          <input type="text" class="edit-q-choices w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" value="${escapeHtml(q.choices.join(' | '))}" placeholder="คั่นตัวเลือกด้วย |" />
+        </div>
+      `;
+    }
+
+    function closeModal() {
+      document.getElementById('editorModal').classList.add('hidden');
+    }
+
+    async function renderManualCropCanvas() {
+      const mc = state.manualCropState;
+      const pdfDoc = state.pdfDocs[mc.testId];
+      const canvas = document.getElementById('manualCropCanvas');
+      if (!pdfDoc || !canvas) return;
+      document.getElementById('mcPageLabel').textContent = `หน้า ${mc.pageNum} / ${mc.totalPages}`;
+      const page = await pdfDoc.getPage(mc.pageNum);
+      const viewport = page.getViewport({ scale: 1.6 });
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      // Save base image snapshot for redrawing selection rectangle
+      mc.baseImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawManualCropOverlay() {
+      const mc = state.manualCropState;
+      const canvas = document.getElementById('manualCropCanvas');
+      if (!canvas || !mc.baseImageData) return;
+      const ctx = canvas.getContext('2d');
+      ctx.putImageData(mc.baseImageData, 0, 0);
+      if (mc.rect && mc.rect.w > 4 && mc.rect.h > 4) {
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
+        ctx.fillRect(mc.rect.x, mc.rect.y, mc.rect.w, mc.rect.h);
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(mc.rect.x, mc.rect.y, mc.rect.w, mc.rect.h);
+      }
+    }
+
+    function saveModal() {
+      if (state.modalMode === 'selectPdfPages') {
+        processSelectedPdfPages();
+        return;
+      }
+      if (state.modalMode === 'manualCrop') {
+        const mc = state.manualCropState;
+        const canvas = document.getElementById('manualCropCanvas');
+        if (!mc.rect || mc.rect.w < 15 || mc.rect.h < 15 || !canvas || !mc.baseImageData) {
+          showToast('กรุณาลากคลุมบริเวณโจทย์บนหน้า PDF ก่อนบันทึก');
+          return;
+        }
+        // Extract clean crop from baseImageData (without selection border)
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        tempCanvas.getContext('2d').putImageData(mc.baseImageData, 0, 0);
+
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = Math.floor(mc.rect.w);
+        cropCanvas.height = Math.floor(mc.rect.h);
+        cropCanvas.getContext('2d').drawImage(
+          tempCanvas,
+          Math.floor(mc.rect.x), Math.floor(mc.rect.y), Math.floor(mc.rect.w), Math.floor(mc.rect.h),
+          0, 0, Math.floor(mc.rect.w), Math.floor(mc.rect.h)
+        );
+        const dataUrl = cropCanvas.toDataURL('image/jpeg', 0.92);
+        const qType = document.getElementById('mcQuestionType').value;
+
+        if (mc.returnMode === 'reviewImport' && state.pendingImport) {
+          if (mc.replaceIdx !== null && state.pendingImport.candidates[mc.replaceIdx]) {
+            const target = state.pendingImport.candidates[mc.replaceIdx];
+            target.imageDataUrl = dataUrl;
+            target.type = qType;
+            mc.replaceIdx = null;
+            openModal('reviewImport');
+            showToast(`อัปเดตภาพข้อ ${target.rawNum} เรียบร้อยแล้ว`);
+          } else {
+            const nextNum = state.pendingImport.candidates.length + 1;
+            state.pendingImport.candidates.push({
+              rawNum: nextNum,
+              text: `ข้อที่ ${nextNum} (แคปภาพเองจากหน้า ${mc.pageNum})`,
+              choices: ['1.', '2.', '3.', '4.', '5.'],
+              hasDetectedChoices: true,
+              type: qType,
+              points: 1,
+              answerIndex: null,
+              answerText: '',
+              imageDataUrl: dataUrl,
+              included: true,
+              isLikelyInstruction: false
+            });
+            openModal('reviewImport');
+            showToast(`เพิ่มข้อที่แคปเองเรียบร้อยแล้ว`);
+          }
+        }
+        return;
+      }
+      if (state.modalMode === 'paste') {
+        const title = document.getElementById('modalTestTitle').value.trim() || 'ชุดข้อสอบใหม่';
+        const raw = document.getElementById('modalRawText').value;
+        const candidates = parseExamCandidates(raw);
+        if (candidates.length === 0) {
+          showToast('ไม่พบข้อสอบในข้อความ กรุณาตรวจสอบรูปแบบเลขข้อ (เช่น 1. ...)');
+          return;
+        }
+        state.pendingImport = {
+          testId: 'paste-' + Date.now(),
+          title,
+          source: 'วางข้อความ',
+          candidates
+        };
+        openModal('reviewImport');
+      } else if (state.modalMode === 'reviewImport') {
+        const imp = state.pendingImport;
+        if (!imp) return;
+        const title = document.getElementById('reviewImportTitle').value.trim() || imp.title;
+        const includedCands = imp.candidates.filter(c => c.included);
+        if (includedCands.length === 0) {
+          showToast('กรุณาเลือกข้อสอบอย่างน้อย 1 ข้อ');
+          return;
+        }
+        const imgMap = {};
+        const selected = includedCands.map((c, idx) => {
+          if (c.imageDataUrl) imgMap[idx] = c.imageDataUrl;
+          return {
+            id: idx + 1,
+            text: c.text,
+            choices: c.choices,
+            type: c.type || 'objective',
+            points: c.points || 1,
+            answerIndex: null,
+            answerText: ''
+          };
+        });
+        if (Object.keys(imgMap).length > 0) {
+          state.questionImages[imp.testId] = imgMap;
+        }
+        const newTest = {
+          id: imp.testId,
+          title,
+          source: imp.source,
+          createdAt: Date.now(),
+          questions: selected
+        };
+        state.tests.unshift(newTest);
+        state.selectedTestId = newTest.id;
+        state.pendingImport = null;
+        saveStorage();
+        renderSetupView();
+        closeModal();
+        showToast(`สร้างชุดข้อสอบ ${selected.length} ข้อเรียบร้อยแล้ว`);
+      } else if (state.modalMode === 'blank') {
+        const title = document.getElementById('modalBlankTitle').value.trim() || 'กระดาษคำตอบจับเวลา';
+        const count = Math.max(1, Math.min(200, parseInt(document.getElementById('modalBlankCount').value, 10) || 20));
+        const mode = document.getElementById('modalBlankChoices').value;
+        const choiceMap = {
+          th4: ['ก.', 'ข.', 'ค.', 'ง.'],
+          th5: ['ก.', 'ข.', 'ค.', 'ง.', 'จ.'],
+          en4: ['A.', 'B.', 'C.', 'D.'],
+          en5: ['A.', 'B.', 'C.', 'D.', 'E.']
+        };
+        const baseChoices = choiceMap[mode] || choiceMap.th4;
+        const questions = Array.from({ length: count }, (_, i) => ({
+          id: i + 1,
+          text: `ข้อที่ ${i + 1}`,
+          choices: [...baseChoices],
+          answerIndex: null
+        }));
+        const newTest = {
+          id: 'blank-' + Date.now(),
+          title,
+          source: 'กระดาษคำตอบเปล่า',
+          createdAt: Date.now(),
+          questions
+        };
+        state.tests.unshift(newTest);
+        state.selectedTestId = newTest.id;
+        saveStorage();
+        renderSetupView();
+        closeModal();
+        showToast(`สร้างกระดาษคำตอบ ${count} ข้อสำเร็จ`);
+      } else if (state.modalMode === 'answerKey') {
+        const test = state.tests.find(t => t.id === state.selectedTestId);
+        if (!test) return;
+        const rows = Array.from(document.querySelectorAll('#answerKeyRows .ak-row'));
+        rows.forEach((row, idx) => {
+          const q = test.questions[idx];
+          if (!q) return;
+          const t = row.querySelector('.ak-type').value;
+          q.type = t;
+          if (t === 'subjective') {
+            const inp = row.querySelector('.ak-subj-val');
+            q.answerText = inp ? inp.value.trim() : '';
+            q.answerIndex = null;
+          } else {
+            const sel = row.querySelector('.ak-obj-val');
+            q.answerIndex = sel && sel.value !== '' ? parseInt(sel.value, 10) : null;
+            q.answerText = '';
+          }
+        });
+        if (state.lastResult && state.lastResult.testId === test.id) {
+          state.lastResult.questions = structuredClone(test.questions);
+          renderResultsView(state.lastResult);
+        }
+        saveStorage();
+        renderSetupView();
+        closeModal();
+        showToast('บันทึกเฉลยและประเภทข้อสอบเรียบร้อยแล้ว');
+      } else if (state.modalMode === 'edit') {
+        const test = state.tests.find(t => t.id === state.selectedTestId);
+        if (!test) return;
+        const newTitle = document.getElementById('editTestTitleInput').value.trim();
+        if (newTitle) test.title = newTitle;
+
+        const rows = Array.from(document.querySelectorAll('#editQuestionsList .edit-q-row'));
+        const updated = rows.map((row, i) => {
+          const text = row.querySelector('.edit-q-text').value.trim() || `ข้อที่ ${i + 1}`;
+          const rawChoices = row.querySelector('.edit-q-choices').value.split('|').map(s => s.trim()).filter(Boolean);
+          const choices = rawChoices.length > 0 ? rawChoices : ['ก.', 'ข.', 'ค.', 'ง.'];
+          const ansVal = row.querySelector('.edit-q-ans').value;
+          const answerIndex = ansVal === '' ? null : parseInt(ansVal, 10);
+          return { id: i + 1, text, choices, answerIndex };
+        });
+
+        if (updated.length === 0) {
+          showToast('ต้องมีข้อสอบอย่างน้อย 1 ข้อ');
+          return;
+        }
+        test.questions = updated;
+        saveStorage();
+        renderSetupView();
+        closeModal();
+        showToast('บันทึกการแก้ไขเรียบร้อยแล้ว');
+      }
+    }
+
+    // ---------- EVENT LISTENERS ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStorage();
+      renderSetupView();
+
+      // Nav buttons
+      document.getElementById('navHomeBtn').addEventListener('click', () => {
+        if (state.runner.active) {
+          clearInterval(state.runner.intervalId);
+          state.runner.active = false;
+        }
+        showView('setup');
+      });
+      document.getElementById('navLibraryBtn').addEventListener('click', () => {
+        if (state.runner.active) {
+          clearInterval(state.runner.intervalId);
+          state.runner.active = false;
+        }
+        showView('setup');
+      });
+
+      // A-Level Math 1 Preset toggle & quick blank sheet
+      document.getElementById('alevelMath1PresetToggle').addEventListener('change', (e) => {
+        state.alevelMath1Mode = e.target.checked;
+        if (state.alevelMath1Mode) {
+          state.targetSeconds = 180;
+          document.getElementById('targetSecondsInput').value = 180;
+          showToast('เปิดโหมด A-Level คณิต 1: ตั้งเป้า 3 นาที/ข้อ (90 นาที) และคะแนน 3/5 อัตโนมัติ');
+        }
+      });
+
+      document.getElementById('createAlevelBlankBtn').addEventListener('click', () => {
+        const questions = Array.from({ length: 30 }, (_, idx) => {
+          const num = idx + 1;
+          const isSubj = num >= 26;
+          return {
+            id: num,
+            text: `A-Level คณิต 1 — ข้อที่ ${num} (${isSubj ? 'อัตนัย 5 คะแนน' : 'ปรนัย 3 คะแนน'})`,
+            choices: ['1.', '2.', '3.', '4.', '5.'],
+            type: isSubj ? 'subjective' : 'objective',
+            points: isSubj ? 5 : 3,
+            answerIndex: null,
+            answerText: ''
+          };
+        });
+        const newTest = {
+          id: 'alevel-math1-' + Date.now(),
+          title: 'A-Level 61 คณิตศาสตร์ประยุกต์ 1 (30 ข้อ • 100 คะแนน)',
+          source: 'A-Level คณิต 1 (90 นาที)',
+          createdAt: Date.now(),
+          questions
+        };
+        state.tests.unshift(newTest);
+        state.selectedTestId = newTest.id;
+        state.targetSeconds = 180;
+        document.getElementById('targetSecondsInput').value = 180;
+        saveStorage();
+        renderSetupView();
+        showToast('สร้างกระดาษคำตอบ A-Level คณิต 1 (30 ข้อ 100 คะแนน) เรียบร้อยแล้ว');
+      });
+
+      // Sound toggle
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('soundLabel').textContent = state.soundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+        document.getElementById('soundIcon').setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // PDF Dropzone
+      const dropzone = document.getElementById('pdfDropzone');
+      const fileInput = document.getElementById('pdfFileInput');
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handlePdfFile(e.target.files[0]);
+      });
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('drag-active');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('drag-active');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('drag-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handlePdfFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Test list delegation
+      document.getElementById('testListContainer').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-delete-test]');
+        if (delBtn) {
+          e.stopPropagation();
+          const id = delBtn.getAttribute('data-delete-test');
+          if (state.tests.length <= 1) {
+            showToast('ต้องเหลือชุดข้อสอบอย่างน้อย 1 ชุด');
+            return;
+          }
+          state.tests = state.tests.filter(t => t.id !== id);
+          delete state.pdfDocs[id];
+          if (state.selectedTestId === id) {
+            state.selectedTestId = state.tests[0].id;
+          }
+          saveStorage();
+          renderSetupView();
+          showToast('ลบชุดข้อสอบแล้ว');
+          return;
+        }
+        const card = e.target.closest('[data-select-test]');
+        if (card) {
+          state.selectedTestId = card.getAttribute('data-select-test');
+          renderSetupView();
+        }
+      });
+
+      // Timer mode buttons
+      document.querySelectorAll('.timer-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timerMode = btn.getAttribute('data-mode');
+          document.querySelectorAll('.timer-mode-btn').forEach(b => {
+            const active = b.getAttribute('data-mode') === state.timerMode;
+            b.className = `timer-mode-btn px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+          });
+          document.getElementById('timerModeDesc').textContent = state.timerMode === 'countdown'
+            ? 'นับถอยหลังทีละข้อ แจ้งเตือนเมื่อหมดเวลา'
+            : 'บันทึกเวลาที่ใช้จริงในแต่ละข้อ พร้อมเทียบกับเวลาเป้าหมาย';
+          document.getElementById('targetSecondsLabel').textContent = state.timerMode === 'countdown'
+            ? 'เวลาจำกัดต่อข้อ (วินาที)'
+            : 'เวลาเป้าหมายต่อข้อ (วินาที)';
+        });
+      });
+
+      // Preset seconds
+      document.querySelectorAll('.preset-sec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sec = parseInt(btn.getAttribute('data-sec'), 10);
+          state.targetSeconds = sec;
+          document.getElementById('targetSecondsInput').value = sec;
+        });
+      });
+      document.getElementById('targetSecondsInput').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (val >= 5 && val <= 1800) state.targetSeconds = val;
+      });
+      document.getElementById('autoAdvanceToggle').addEventListener('change', (e) => {
+        state.autoAdvance = e.target.checked;
+      });
+      document.getElementById('autoNextOnSelectToggle').addEventListener('change', (e) => {
+        state.autoNextOnSelect = e.target.checked;
+      });
+
+      // History clear
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.history = [];
+        saveStorage();
+        renderSetupView();
+        showToast('ล้างประวัติการทำข้อสอบแล้ว');
+      });
+
+      // Modals
+      document.getElementById('openPasteModalBtn').addEventListener('click', () => openModal('paste'));
+      document.getElementById('openBlankSheetBtn').addEventListener('click', () => openModal('blank'));
+      document.getElementById('openAnswerKeyBtn').addEventListener('click', () => openModal('answerKey'));
+      document.getElementById('editQuestionsBtn').addEventListener('click', () => openModal('edit'));
+      document.getElementById('closeEditorModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelEditorModalBtn').addEventListener('click', closeModal);
+      document.getElementById('saveEditorModalBtn').addEventListener('click', saveModal);
+
+      // Answer Key & Review import dynamic row actions
+      function applyBulkAnswers(rawStr) {
+        const test = state.tests.find(t => t.id === state.selectedTestId);
+        if (!test) return;
+        const tokens = rawStr.split(/[,\n;]+/).map(s => s.trim()).filter(Boolean);
+        let applied = 0;
+        const letterMap = { 'ก': 0, 'ข': 1, 'ค': 2, 'ง': 3, 'จ': 4, 'a': 0, 'b': 1, 'c': 2, 'd': 3, 'e': 4 };
+        tokens.forEach((tok, seqIdx) => {
+          let qIdx = seqIdx;
+          let val = tok;
+          const pairMatch = tok.match(/^(\d+)\s*[:=\-]\s*(.+)$/);
+          if (pairMatch) {
+            qIdx = parseInt(pairMatch[1], 10) - 1;
+            val = pairMatch[2].trim();
+          }
+          if (qIdx < 0 || qIdx >= test.questions.length) return;
+          const q = test.questions[qIdx];
+          if (q.type === 'subjective') {
+            q.answerText = val;
+            applied++;
+          } else {
+            const lower = val.toLowerCase();
+            if (lower in letterMap) {
+              q.answerIndex = letterMap[lower];
+              applied++;
+            } else {
+              const num = parseInt(val, 10);
+              if (num >= 1 && num <= q.choices.length) {
+                q.answerIndex = num - 1;
+                applied++;
+              }
+            }
+          }
+        });
+        openModal('answerKey');
+        showToast(`นำเข้าเฉลยสำเร็จ ${applied} ข้อ`);
+      }
+
+      document.getElementById('editorModalBody').addEventListener('change', (e) => {
+        if (e.target.id === 'answerKeyFileInput' && e.target.files && e.target.files[0]) {
+          const reader = new FileReader();
+          reader.onload = () => applyBulkAnswers(String(reader.result || ''));
+          reader.readAsText(e.target.files[0]);
+          return;
+        }
+        if (e.target.id === 'modalAlevelToggle' && state.pendingPdfSelection) {
+          state.pendingPdfSelection.alevelMath1Mode = e.target.checked;
+          state.alevelMath1Mode = e.target.checked;
+          document.getElementById('alevelMath1PresetToggle').checked = e.target.checked;
+          return;
+        }
+        const pdfCb = e.target.closest('.pdf-page-check');
+        if (pdfCb && state.pendingPdfSelection) {
+          const card = pdfCb.closest('.pdf-page-card');
+          const idx = parseInt(card.getAttribute('data-page-idx'), 10);
+          state.pendingPdfSelection.pages[idx].selected = pdfCb.checked;
+          card.className = `pdf-page-card cursor-pointer rounded-xl border p-2 transition flex flex-col gap-1.5 ${pdfCb.checked ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-white opacity-65'}`;
+          const cnt = document.getElementById('pdfSelectedPageCount');
+          if (cnt) cnt.textContent = state.pendingPdfSelection.pages.filter(p => p.selected).length;
+          return;
+        }
+        const akType = e.target.closest('.ak-type');
+        if (akType) {
+          const row = akType.closest('.ak-row');
+          const qIdx = parseInt(row.getAttribute('data-q-idx'), 10);
+          const test = state.tests.find(t => t.id === state.selectedTestId);
+          if (test && test.questions[qIdx]) {
+            test.questions[qIdx].type = akType.value;
+            openModal('answerKey');
+          }
+          return;
+        }
+        const cb = e.target.closest('.review-cand-check');
+        if (cb && state.pendingImport) {
+          const row = cb.closest('.review-cand-row');
+          const idx = parseInt(row.getAttribute('data-cand-idx'), 10);
+          state.pendingImport.candidates[idx].included = cb.checked;
+          row.className = `review-cand-row p-3 rounded-xl border transition flex items-start gap-3 ${cb.checked ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50/50 opacity-75'}`;
+          const cntEl = document.getElementById('reviewIncludedCount');
+          if (cntEl) cntEl.textContent = state.pendingImport.candidates.filter(c => c.included).length;
+        }
+      });
+      document.getElementById('editorModalBody').addEventListener('click', (e) => {
+        if (e.target.closest('#addQuestionRowBtn')) {
+          const list = document.getElementById('editQuestionsList');
+          const idx = list.querySelectorAll('.edit-q-row').length;
+          list.insertAdjacentHTML('beforeend', renderEditQuestionRow({
+            id: idx + 1,
+            text: `ข้อที่ ${idx + 1}`,
+            choices: ['ก.', 'ข.', 'ค.', 'ง.'],
+            answerIndex: null
+          }, idx));
+          if (window.lucide) lucide.createIcons();
+        }
+        if (e.target.id === 'pdfSelectAllBtn' && state.pendingPdfSelection) {
+          state.pendingPdfSelection.pages.forEach(p => { p.selected = true; });
+          openModal('selectPdfPages');
+          return;
+        }
+        if (e.target.id === 'pdfClearAllBtn' && state.pendingPdfSelection) {
+          state.pendingPdfSelection.pages.forEach(p => { p.selected = false; });
+          openModal('selectPdfPages');
+          return;
+        }
+        if (e.target.id === 'pdfApplyRangeBtn' && state.pendingPdfSelection) {
+          const from = Math.max(1, parseInt(document.getElementById('pdfRangeFrom').value, 10) || 1);
+          const to = Math.min(state.pendingPdfSelection.totalPages, parseInt(document.getElementById('pdfRangeTo').value, 10) || state.pendingPdfSelection.totalPages);
+          state.pendingPdfSelection.pages.forEach(p => { p.selected = p.pageNum >= from && p.pageNum <= to; });
+          openModal('selectPdfPages');
+          return;
+        }
+        const recropBtn = e.target.closest('[data-recrop-idx]');
+        if (recropBtn && state.pendingImport) {
+          const idx = parseInt(recropBtn.getAttribute('data-recrop-idx'), 10);
+          state.manualCropState.returnMode = 'reviewImport';
+          state.manualCropState.testId = state.pendingImport.testId;
+          state.manualCropState.replaceIdx = idx;
+          state.manualCropState.pageNum = 1;
+          openModal('manualCrop');
+          return;
+        }
+        if (e.target.closest('#openManualCropFromImportBtn') && state.pendingImport) {
+          state.manualCropState.replaceIdx = null;
+          state.manualCropState.returnMode = 'reviewImport';
+          state.manualCropState.testId = state.pendingImport.testId;
+          state.manualCropState.pageNum = 1;
+          openModal('manualCrop');
+          return;
+        }
+        if (e.target.id === 'mcPrevPageBtn') {
+          if (state.manualCropState.pageNum > 1) {
+            state.manualCropState.pageNum--;
+            state.manualCropState.rect = null;
+            renderManualCropCanvas();
+          }
+          return;
+        }
+        if (e.target.id === 'mcNextPageBtn') {
+          if (state.manualCropState.pageNum < state.manualCropState.totalPages) {
+            state.manualCropState.pageNum++;
+            state.manualCropState.rect = null;
+            renderManualCropCanvas();
+          }
+          return;
+        }
+        const toggleTypeBtn = e.target.closest('[data-toggle-cand-type]');
+        if (toggleTypeBtn && state.pendingImport) {
+          const idx = parseInt(toggleTypeBtn.getAttribute('data-toggle-cand-type'), 10);
+          const cand = state.pendingImport.candidates[idx];
+          cand.type = cand.type === 'subjective' ? 'objective' : 'subjective';
+          openModal('reviewImport');
+          return;
+        }
+        if (e.target.id === 'applyBulkAnswerBtn') {
+          const rawVal = document.getElementById('bulkAnswerInput').value;
+          applyBulkAnswers(rawVal);
+          return;
+        }
+        if (e.target.id === 'applySubjRangeBtn') {
+          const test = state.tests.find(t => t.id === state.selectedTestId);
+          if (!test) return;
+          const from = Math.max(1, parseInt(document.getElementById('subjFromInput').value, 10) || 1);
+          const to = Math.min(test.questions.length, parseInt(document.getElementById('subjToInput').value, 10) || test.questions.length);
+          for (let i = from - 1; i < to; i++) {
+            test.questions[i].type = 'subjective';
+          }
+          openModal('answerKey');
+          showToast(`ตั้งข้อ ${from} ถึง ${to} เป็นอัตนัยแล้ว`);
+          return;
+        }
+        const setFirstBtn = e.target.closest('[data-set-first]');
+        if (setFirstBtn && state.pendingImport) {
+          const startIdx = parseInt(setFirstBtn.getAttribute('data-set-first'), 10);
+          state.pendingImport.candidates.forEach((c, i) => {
+            c.included = i >= startIdx;
+          });
+          openModal('reviewImport');
+          showToast(`ตั้งเลขเดิม #${state.pendingImport.candidates[startIdx].rawNum} เป็นข้อแรกแล้ว (ตัด ${startIdx} รายการก่อนหน้าออก)`);
+          return;
+        }
+        const rem = e.target.closest('.remove-q-row');
+        if (rem) {
+          rem.closest('.edit-q-row').remove();
+        }
+      });
+
+      // Start Exam
+      document.getElementById('startExamBtn').addEventListener('click', startExam);
+
+      // Runner Controls
+      document.getElementById('exitExamBtn').addEventListener('click', () => {
+        clearInterval(state.runner.intervalId);
+        state.runner.active = false;
+        showView('setup');
+      });
+      document.getElementById('pauseResumeBtn').addEventListener('click', togglePause);
+      document.getElementById('resumeOverlayBtn').addEventListener('click', togglePause);
+      document.getElementById('finishExamBtn').addEventListener('click', finishExam);
+
+      document.getElementById('prevQuestionBtn').addEventListener('click', () => {
+        if (state.runner.currentIndex > 0) goToQuestion(state.runner.currentIndex - 1);
+      });
+      document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+        const r = state.runner;
+        if (r.currentIndex < r.test.questions.length - 1) {
+          goToQuestion(r.currentIndex + 1);
+        } else {
+          finishExam();
+        }
+      });
+
+      document.getElementById('flagQuestionBtn').addEventListener('click', () => {
+        const r = state.runner;
+        if (!r.active || r.paused) return;
+        r.flags[r.currentIndex] = !r.flags[r.currentIndex];
+        renderCurrentQuestion();
+        renderQuestionNavigator();
+      });
+
+      // Choice click delegation
+      document.getElementById('qChoicesContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-choice-idx]');
+        if (!btn || !state.runner.active || state.runner.paused) return;
+        const idx = parseInt(btn.getAttribute('data-choice-idx'), 10);
+        state.runner.answers[state.runner.currentIndex] = idx;
+        renderCurrentQuestion();
+        renderQuestionNavigator();
+
+        if (state.autoNextOnSelect) {
+          setTimeout(() => {
+            if (!state.runner.active || state.runner.paused) return;
+            if (state.runner.currentIndex < state.runner.test.questions.length - 1) {
+              goToQuestion(state.runner.currentIndex + 1);
+            } else {
+              finishExam();
+            }
+          }, 160);
+        }
+      });
+
+      // Navigator grid click
+      document.getElementById('questionGridNav').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-nav-q]');
+        if (!btn) return;
+        goToQuestion(parseInt(btn.getAttribute('data-nav-q'), 10));
+      });
+
+      // PDF Pane toggle & paging
+      document.getElementById('togglePdfPaneBtn').addEventListener('click', () => {
+        state.runner.showPdfPane = !state.runner.showPdfPane;
+        renderPdfPaneVisibility();
+      });
+      document.getElementById('pdfPrevPageBtn').addEventListener('click', () => {
+        if (state.runner.pdfPage > 1) renderPdfPage(state.runner.pdfPage - 1);
+      });
+      document.getElementById('pdfNextPageBtn').addEventListener('click', () => {
+        if (state.runner.pdfPage < state.runner.pdfTotalPages) renderPdfPage(state.runner.pdfPage + 1);
+      });
+
+      // Results actions
+      document.getElementById('editResultAnswerKeyBtn').addEventListener('click', () => {
+        if (state.lastResult) {
+          state.selectedTestId = state.lastResult.testId;
+          openModal('answerKey');
+        }
+      });
+      document.getElementById('resultFilterGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-res-filter]');
+        if (!btn || !state.lastResult) return;
+        state.resultFilter = btn.getAttribute('data-res-filter');
+        document.querySelectorAll('.res-filter-btn').forEach(b => {
+          const active = b.getAttribute('data-res-filter') === state.resultFilter;
+          b.className = `res-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+        });
+        renderResultsView(state.lastResult);
+      });
+      document.getElementById('exportCsvBtn').addEventListener('click', exportResultCsv);
+      document.getElementById('retakeExamBtn').addEventListener('click', startExam);
+      document.getElementById('backToHomeBtn').addEventListener('click', () => {
+        renderSetupView();
+        showView('setup');
+      });
+
+      // Keyboard shortcuts during exam
+      document.addEventListener('keydown', (e) => {
+        if (!state.runner.active) return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (state.runner.paused) return;
+          if (state.runner.currentIndex < state.runner.test.questions.length - 1) {
+            goToQuestion(state.runner.currentIndex + 1);
+          } else {
+            finishExam();
+          }
+        } else if (e.key.toLowerCase() === 'p') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          if (state.runner.paused) return;
+          state.runner.flags[state.runner.currentIndex] = !state.runner.flags[state.runner.currentIndex];
+          renderCurrentQuestion();
+          renderQuestionNavigator();
+        } else if (e.key === 'ArrowLeft') {
+          if (!state.runner.paused && state.runner.currentIndex > 0) {
+            goToQuestion(state.runner.currentIndex - 1);
+          }
+        } else if (e.key === 'ArrowRight') {
+          if (!state.runner.paused && state.runner.currentIndex < state.runner.test.questions.length - 1) {
+            goToQuestion(state.runner.currentIndex + 1);
+          }
+        } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+          if (state.runner.paused) return;
+          const cIdx = parseInt(e.key, 10) - 1;
+          const q = state.runner.test.questions[state.runner.currentIndex];
+          if (cIdx < q.choices.length) {
+            state.runner.answers[state.runner.currentIndex] = cIdx;
+            renderCurrentQuestion();
+            renderQuestionNavigator();
+          }
+        }
+      });
+      // Pointer drag for manualCropCanvas
+      const modalBody = document.getElementById('editorModalBody');
+      function getCanvasPoint(canvas, clientX, clientY) {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - r.left) / r.width) * canvas.width,
+          y: ((clientY - r.top) / r.height) * canvas.height
+        };
+      }
+      modalBody.addEventListener('pointerdown', (e) => {
+        if (e.target.id !== 'manualCropCanvas') return;
+        const canvas = e.target;
+        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
+        state.manualCropState.dragging = true;
+        state.manualCropState.startX = pt.x;
+        state.manualCropState.startY = pt.y;
+        state.manualCropState.rect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      modalBody.addEventListener('pointermove', (e) => {
+        if (!state.manualCropState.dragging || e.target.id !== 'manualCropCanvas') return;
+        const canvas = e.target;
+        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
+        const sx = state.manualCropState.startX;
+        const sy = state.manualCropState.startY;
+        state.manualCropState.rect = {
+          x: Math.min(sx, pt.x),
+          y: Math.min(sy, pt.y),
+          w: Math.abs(pt.x - sx),
+          h: Math.abs(pt.y - sy)
+        };
+        drawManualCropOverlay();
+      });
+      modalBody.addEventListener('pointerup', (e) => {
+        if (state.manualCropState.dragging) {
+          state.manualCropState.dragging = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
